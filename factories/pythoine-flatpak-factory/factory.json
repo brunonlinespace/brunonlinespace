@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "pythoine-flatpak-factory",
+  "name": "Pythoine Universal Flatpak Factory",
+  "version": "1",
+  "family": "Pythoine",
+  "description": "Catalogue-less Flatpak packaging preparation.",
+  "adapter_version": "1",
+  "payload_sha256": "1f48aca70f3a6d2333d4d4c74ea66b3f366f2ddf341214360f2716af8681cba6",
+  "payload_root": "Pythoine-Universal-Flatpak-Factory-1",
+  "operations": [],
+  "deferred_reason": "Graphical operation deferred. Factory 1 prepares packaging plans only; extract payload.zip and use its documented CLI."
+}

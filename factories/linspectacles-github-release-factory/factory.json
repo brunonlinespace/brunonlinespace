@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "linspectacles-github-release-factory",
+  "name": "LinSpectacles GitHub Release Factory",
+  "version": "0.1.0",
+  "family": "LinSpectacles",
+  "description": "Source-only GitHub publication.",
+  "adapter_version": "1",
+  "payload_sha256": "54f109a856e15cf25c112491e5fb803c344fdac9d83383f2fcb43e78f7420471",
+  "payload_root": "linspectacles-github-release-factory",
+  "operations": [],
+  "deferred_reason": "Dedicated publication interface deferred. No publication or preview is executed by Develop Pythoine."
+}

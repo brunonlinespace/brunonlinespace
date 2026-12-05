@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "id": "pythoine-appimage-factory",
+  "name": "Pythoine Universal AppImage Factory",
+  "version": "9",
+  "family": "Pythoine",
+  "description": "Controlled glibc 2.34 x86-64 AppImage production.",
+  "adapter_version": "1",
+  "payload_sha256": "34f8316fad119f3cd4a5f00478a64bba1c580441142fa7f29c0858de5cf44251",
+  "payload_root": "Pythoine-Universal-AppImage-Factory-9",
+  "operations": [
+    {
+      "id": "inspect",
+      "label": "Inspect",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "bash",
+      "entry": "build-appimage.sh",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source ZIP",
+          "kind": "zip",
+          "required": true
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--inspect"
+      ],
+      "requires": [
+        "python3"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "Plan",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "bash",
+      "entry": "build-appimage.sh",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source ZIP",
+          "kind": "zip",
+          "required": true
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--plan"
+      ],
+      "requires": [
+        "python3"
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Build AppImage",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "bash",
+      "entry": "build-appimage.sh",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source ZIP",
+          "kind": "zip",
+          "required": true
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "release_date",
+          "label": "Release date (YYYY-MM-DD)",
+          "kind": "date"
+        },
+        {
+          "id": "release_build",
+          "label": "Pinned release build",
+          "kind": "bool"
+        },
+        {
+          "id": "tool_hash",
+          "label": "AppImageTool SHA-256",
+          "kind": "sha256"
+        },
+        {
+          "id": "runtime_hash",
+          "label": "Runtime SHA-256",
+          "kind": "sha256"
+        },
+        {
+          "id": "cache",
+          "label": "Factory cache directory",
+          "kind": "output"
+        },
+        {
+          "id": "image",
+          "label": "Container image override",
+          "kind": "text"
+        },
+        {
+          "id": "tool_path",
+          "label": "AppImageTool override",
+          "kind": "file"
+        },
+        {
+          "id": "runtime_path",
+          "label": "Runtime override",
+          "kind": "file"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "release_date",
+          "style": "value",
+          "flag": "--release-date"
+        }
+      ],
+      "requires": [
+        "python3",
+        "podman|docker",
+        "realpath"
+      ],
+      "x64": true,
+      "env": {
+        "PYTHOINE_RELEASE_BUILD": "release_build",
+        "APPIMAGETOOL_SHA256": "tool_hash",
+        "APPIMAGE_RUNTIME_SHA256": "runtime_hash",
+        "PYTHOINE_FACTORY_CACHE": "cache",
+        "PYTHOINE_FACTORY_IMAGE": "image",
+        "APPIMAGETOOL_PATH": "tool_path",
+        "APPIMAGE_RUNTIME_PATH": "runtime_path"
+      }
+    }
+  ]
+}

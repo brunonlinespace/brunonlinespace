@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=brunonlinespace
+Comment=Development and release management
+Exec=brunonlinespace
+Icon=io.github.brunonlinespace.brunonlinespace
+Terminal=false
+Categories=Development;
+StartupWMClass=brunonlinespace

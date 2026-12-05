@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "id": "pythoine-exe-factory",
+  "name": "Pythoine EXE Factory",
+  "version": "8",
+  "family": "Pythoine",
+  "description": "Windows x64 executable builds and cross-platform source inspection.",
+  "adapter_version": "1",
+  "payload_sha256": "10dc67ef997dc3ecf23ec7b54b7adab130ac4e398422ae3427a0663e61654d32",
+  "payload_root": "Pythoine-EXE-Factory-8",
+  "operations": [
+    {
+      "id": "inspect",
+      "label": "Inspect source",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "factory/factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        }
+      ],
+      "args": [
+        "inspect",
+        {
+          "field": "source",
+          "style": "value",
+          "flag": "--source"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Build Windows EXE",
+      "platforms": [
+        "win32"
+      ],
+      "runner": "powershell",
+      "entry": "build.ps1",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "python_command",
+          "label": "Python executable / command",
+          "kind": "text",
+          "default": "@python",
+          "required": true
+        },
+        {
+          "id": "mode",
+          "label": "Build mode",
+          "kind": "choice",
+          "choices": [
+            "OneFile",
+            "OneDir"
+          ],
+          "default": "OneFile"
+        },
+        {
+          "id": "keep_work",
+          "label": "Keep working files",
+          "kind": "bool"
+        },
+        {
+          "id": "skip_smoke",
+          "label": "Skip smoke test (UNVERIFIED)",
+          "kind": "bool"
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value",
+          "flag": "-Source"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "-Output"
+        },
+        {
+          "field": "python_command",
+          "style": "value",
+          "flag": "-PythonCommand"
+        },
+        {
+          "field": "mode",
+          "style": "value",
+          "flag": "-Mode"
+        },
+        {
+          "field": "keep_work",
+          "style": "flag",
+          "flag": "-KeepWork"
+        },
+        {
+          "field": "skip_smoke",
+          "style": "flag",
+          "flag": "-SkipSmokeTest"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "-Verbose"
+        }
+      ],
+      "x64": true
+    }
+  ]
+}

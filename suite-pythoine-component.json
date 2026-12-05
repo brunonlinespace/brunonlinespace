@@ -1,0 +1,21 @@
+{
+  "id": "brunonlinespace",
+  "name": "brunonlinespace",
+  "description": "Standalone development and release management",
+  "component_kind": "extension",
+  "extensions": [],
+  "portable_command": [
+    "main.py"
+  ],
+  "icon": "brunonlinespace/assets/brunonlinespace.png",
+  "version": "0.1.2",
+  "publisher": "brunonlinespace",
+  "publisher_id": "brunonlinespace",
+  "repository": "https://github.com/brunonlinespace/brunonlinespace",
+  "capabilities": {
+    "routing": false,
+    "open": false,
+    "create": false
+  },
+  "desktop_id": "io.github.brunonlinespace.brunonlinespace"
+}
