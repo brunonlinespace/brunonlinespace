@@ -1,6 +1,6 @@
 # Factory collection
 
-Repository copies of nine independent factories. The 0.2.1 collection additionally includes the Hub & Goodies RPM factory and both experimental X-series factories; the original six packages remain byte-for-byte unchanged. The module ZIP factory preserves the supplied script and adds a CLI bridge. GitHub 0.1.1 preserves the 0.1.0 release engine and adds a plan-bound graphical-host bridge. The other four packages remain byte-for-byte unchanged.
+Repository copies of ten independent factories. The 0.2.1 collection additionally includes the Hub & Goodies RPM factory and both experimental X-series factories; the original six packages remain byte-for-byte unchanged. The module ZIP factory preserves the supplied script and adds a CLI bridge. GitHub 0.1.1 preserves the 0.1.0 release engine and adds a plan-bound graphical-host bridge. The other four packages remain byte-for-byte unchanged.
 
 | Directory | Original archive | Version | GUI operation |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Repository copies of nine independent factories. The 0.2.1 collection additional
 | `linspectacles-hub-goodies-rpm-factory/` | `LinSpectacles-Hub-Goodies-RPM-Factory-0.0.1.zip` | 0.0.1 | Discover, prepare, build and explicit Copr submission (Linux) |
 | `pythoine-appimage-factory-10x/` | `Pythoine-Universal-AppImage-Factory-10X-02.zip` | 10X-02 | Experimental inspect, plan and build (Linux) |
 | `pythoine-exe-factory-8x/` | `Pythoine-Universal-EXE-Factory-8X-02.zip` | 8X-02 | Experimental inspect and build (Windows build; Linux inspection) |
+| `linspectacles-readme-checker-factory/` | `LinSpectacles-README-Checker-Factory-1.1.zip` | 1.1 | Read-only applet README check and optional report |
 
 ## Use
 

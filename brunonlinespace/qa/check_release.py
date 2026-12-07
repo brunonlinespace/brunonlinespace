@@ -54,6 +54,8 @@ FACTORY_FILES = {'factories/linspectacles-module-zip-factory/payload.zip': '58c9
  'factories/linspectacles-hub-goodies-rpm-factory/README.md': 'e8cc214b63993215508a2f9e12cb3c4e28b421aef4f21dc1e4129d43a2ee9f4f',
  'factories/linspectacles-hub-goodies-rpm-factory/factory.json': '4438cb6eb068e787fe6c4987b13c672d3f362a00d9954c0390e50b6f13b84cbc',
  'factories/linspectacles-hub-goodies-rpm-factory/payload.zip': 'f1820d1c44450c448ae07f20b26756380254405846aadd8ba689cbd6c91e84cc'}
+FACTORY_FILES.update({'factories/linspectacles-readme-checker-factory/README.md': 'e6ea1d61f27fb5d2b4e96140df1f18a7b5626e7ae047412f5f2b19a4cd5c5f74', 'factories/linspectacles-readme-checker-factory/factory.json': '605ea389a4f70125e480cee000093f055b0548cd09fbd195e8cb224b5b45558b', 'factories/linspectacles-readme-checker-factory/payload.zip': '54592b03ad94000617f8f3fcc1f8e466cab79d82d501c2a7aead7282192434c0'})
+FACTORY_FILES['factories/README.md'] = 'a7d587ed9eb41314d0dcd39537368e5aba278fdced48a2f7e9bd611a1a90f3ca'
 FACTORY_DIRS = ('factories',
  'factories/linspectacles-module-zip-factory',
  'factories/linspectacles-github-release-factory',
@@ -63,7 +65,8 @@ FACTORY_DIRS = ('factories',
  'factories/pythoine-flatpak-factory',
  'factories/pythoine-appimage-factory-10x',
  'factories/pythoine-exe-factory-8x',
- 'factories/linspectacles-hub-goodies-rpm-factory')
+ 'factories/linspectacles-hub-goodies-rpm-factory',
+ 'factories/linspectacles-readme-checker-factory')
 
 def check_factory_collection(root=ROOT):
     top=root/'factories'
@@ -107,7 +110,7 @@ def check():
     assert sha(ROOT/'brunonlinespace/assets/brunonlinespace.png')==LOGO_EXPECTED,'Canonical logo changed'
     check_repository_assets()
     check_factory_collection()
-    d=json.loads((ROOT/'suite-pythoine-component.json').read_text());assert d['id']=='brunonlinespace' and d['version']=='0.2.2'
+    d=json.loads((ROOT/'suite-pythoine-component.json').read_text());assert d['id']=='brunonlinespace' and d['version']=='0.2.3'
     assert d['desktop_id']=='io.github.brunonlinespace.brunonlinespace' and (ROOT/d['icon']).is_file()
     assets=ROOT/'brunonlinespace/assets';assert (assets/(d['desktop_id']+'.desktop')).is_file()
     assert ET.parse(assets/(d['desktop_id']+'.metainfo.xml')).getroot().findtext('id')==d['desktop_id']

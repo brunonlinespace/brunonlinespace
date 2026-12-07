@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "id": "linspectacles-readme-checker-factory",
+  "name": "LinSpectacles README Checker Factory",
+  "version": "1.1",
+  "family": "LinSpectacles",
+  "description": "Read-only applet README audit against the authoritative catalogue; no source changes or network access.",
+  "adapter_version": "1",
+  "payload_sha256": "54592b03ad94000617f8f3fcc1f8e466cab79d82d501c2a7aead7282192434c0",
+  "payload_root": "linspectacles-readme-checker-factory",
+  "operations": [
+    {
+      "id": "check",
+      "label": "Check README(s)",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "readme_factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Applet source ZIP or folder of ZIPs",
+          "kind": "source",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "catalogue",
+          "label": "Authoritative README catalogue folder",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "no_recursive",
+          "label": "Immediate folder only (do not search subfolders)",
+          "kind": "bool",
+          "default": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--source"
+        },
+        {
+          "field": "catalogue",
+          "flag": "--catalogue"
+        },
+        {
+          "field": "no_recursive",
+          "flag": "--no-recursive",
+          "style": "flag"
+        }
+      ],
+      "show_details": true
+    },
+    {
+      "id": "report",
+      "label": "Check README(s) and Save Report",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "readme_factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Applet source ZIP or folder of ZIPs",
+          "kind": "source",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "catalogue",
+          "label": "Authoritative README catalogue folder",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "no_recursive",
+          "label": "Immediate folder only (do not search subfolders)",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "output",
+          "label": "Report output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--source"
+        },
+        {
+          "field": "catalogue",
+          "flag": "--catalogue"
+        },
+        {
+          "field": "no_recursive",
+          "flag": "--no-recursive",
+          "style": "flag"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "show_details": true
+    }
+  ]
+}

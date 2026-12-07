@@ -15,6 +15,8 @@ EXPECTED = {'linspectacles-github-release-factory': ('0.1.1', 'a5c642a7c49845a92
  'pythoine-exe-factory-8x': ('8X-02', '15afa52998fd137bdbfe083245c0a36300c6349ab6249650b3ab42c1579123c2'),
  'linspectacles-hub-goodies-rpm-factory': ('0.0.1', 'f1820d1c44450c448ae07f20b26756380254405846aadd8ba689cbd6c91e84cc')}
 
+EXPECTED.update({'linspectacles-readme-checker-factory': ('1.1', '54592b03ad94000617f8f3fcc1f8e466cab79d82d501c2a7aead7282192434c0')})
+
 class FactoryCollection(unittest.TestCase):
     def test_discovery_and_payloads(self):
         check_factory_collection(ROOT)
@@ -26,12 +28,12 @@ class FactoryCollection(unittest.TestCase):
             with zipfile.ZipFile(f.archive) as z: self.assertIsNone(z.testzip())
             self.assertTrue(f.meta['operations'])
 
-    def test_all_nine_discovered_in_application_only_mode(self):
+    def test_all_ten_discovered_in_application_only_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             roots={'application_factories': ROOT/'factories', 'data': Path(tmp)/'user'}
             factories,errors,shadow=discover_stores(factory_stores(roots,'application'))
             self.assertEqual(errors,[]);self.assertEqual(shadow,[])
-            self.assertEqual(len(factories),9)
+            self.assertEqual(len(factories),10)
             self.assertEqual({f.id:(f.meta['version'],digest(f.archive)) for f in factories},EXPECTED)
             self.assertFalse(roots['data'].exists())
 
