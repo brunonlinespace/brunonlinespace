@@ -8,5 +8,5 @@
   <description><p>Prepare development sources and operate independent release factories through a graphical interface.</p></description>
   <launchable type="desktop-id">io.github.brunonlinespace.brunonlinespace.desktop</launchable>
   <url type="homepage">https://github.com/brunonlinespace/brunonlinespace</url>
-  <releases><release version="0.2.1" date="2026-12-07"/></releases>
+  <releases><release version="0.2.2" date="2026-12-07"/></releases>
 </component>

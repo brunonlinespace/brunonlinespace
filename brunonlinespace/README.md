@@ -1,4 +1,4 @@
-# brunonlinespace 0.2.1
+# brunonlinespace 0.2.2
 
 Standalone development and release management, ported from Develop Pythoine 0.0.4 and Suite Pythoine 1.0.6. Python 3.11+ and PyQt6 are required. The repository-root README is the immutable GitHub profile, not this application's documentation.
 
@@ -26,9 +26,9 @@ The source component manifest supplies `desktop_id: io.github.brunonlinespace.br
 
 This is the first standalone Intake/rebrand candidate, not an integrated Suite extension. Suite itself is untouched. F12 delegation, installation handover, managed AppImage production and LinSpectacles Intake recognition are deferred. The original supplied logo and root profile README are locked in the release gate. The GPL licence is retained from Develop Pythoine.
 
-## Protected repository artwork
+## Screenshot-free source releases
 
-The root `suite-pythoine/` directory retains all 14 original PNG assets and its original screenshot subdirectories. The root `linspectacles/` screenshot collection (45 PNG files) was removed by explicit user instruction in 0.1.9. The remaining inventory and hashes are independently pinned; the release gate rejects reintroduction of the removed directory.
+From 0.2.2 onwards, do not ship screenshot folders or demonstration screenshots. Both historical root screenshot collections (`linspectacles/` and `suite-pythoine/`) must remain absent. The release gate rejects these directories, including empty or linked copies, and screenshot-named entries elsewhere in the source tree (case-insensitive, including common separator variants). Functional resources such as the canonical logo, icons and theme assets remain intact. The root profile README remains locked after the explicitly authorised Suite Pythoine GitHub URL correction in 0.2.2. Its updated checksum and the unchanged checksums of all nine factory packages are independently pinned. The screenshot exclusion applies to brunonlinespace source releases; factory payloads remain immutable.
 
 ## Repository factories
 

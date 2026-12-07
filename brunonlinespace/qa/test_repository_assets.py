@@ -1,36 +1,46 @@
-"""Regression tests for the independently pinned repository artwork."""
+"""Regression tests for the permanent screenshot-free repository policy."""
 from pathlib import Path
-import shutil
 import tempfile
 import unittest
-from brunonlinespace.qa.check_release import ROOT, PROTECTED_FILES, check_repository_assets
+from brunonlinespace.qa.check_release import ROOT, REMOVED_SCREENSHOT_TREES, check_repository_assets
 
 
 class ProtectedRepositoryAssets(unittest.TestCase):
-    def test_original_inventory(self):
+    def test_screenshot_free_release(self):
         check_repository_assets(ROOT)
 
-    def test_changes_rejected(self):
-        for action in ('modify', 'delete', 'add_file', 'add_dir', 'rename', 'symlink'):
-            with self.subTest(action=action), tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp)
-                for name in ('suite-pythoine',):
-                    shutil.copytree(ROOT/name,root/name)
-                target=root/next(iter(PROTECTED_FILES))
-                if action=='modify': target.write_bytes(target.read_bytes()+b'changed')
-                elif action=='delete': target.unlink()
-                elif action=='add_file': (target.parent/'unexpected.png').write_bytes(b'x')
-                elif action=='add_dir': (target.parent/'unexpected').mkdir()
-                elif action=='rename': target.rename(target.with_name('renamed.png'))
-                elif action=='symlink':
-                    outside=root/'outside.png'
-                    outside.write_bytes(target.read_bytes());target.unlink()
-                    try: target.symlink_to(outside)
-                    except (OSError,NotImplementedError): continue
+    def test_removed_trees_rejected(self):
+        for name in REMOVED_SCREENSHOT_TREES:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root/name).mkdir()
                 with self.assertRaises(AssertionError): check_repository_assets(root)
 
-    def test_removed_tree_rejected(self):
+    def test_screenshot_entries_rejected(self):
+        for name in ('screenshots', 'ScreenShots-JSTS', 'Screenshot_20260918.png',
+                     'screen-shot.png', 'screen_shot.png', 'demo-screen shot.webp'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                assets = root/'brunonlinespace'/'assets'
+                assets.mkdir(parents=True)
+                target = assets/name
+                if '.' in name: target.write_bytes(b'demo')
+                else: target.mkdir()
+                with self.assertRaises(AssertionError): check_repository_assets(root)
+
+    def test_removed_tree_dangling_symlink_rejected(self):
+        for name in REMOVED_SCREENSHOT_TREES:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                try: (root/name).symlink_to(root/'missing', target_is_directory=True)
+                except (OSError, NotImplementedError): self.skipTest('Symlinks unavailable')
+                with self.assertRaises(AssertionError): check_repository_assets(root)
+
+    def test_functional_assets_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);shutil.copytree(ROOT/'suite-pythoine',root/'suite-pythoine')
-            (root/'linspectacles').mkdir()
-            with self.assertRaises(AssertionError):check_repository_assets(root)
+            root = Path(tmp)
+            for name in ('brunonlinespace/assets/brunonlinespace.png', 'brunonlinespace/assets/icon.svg', 'brunonlinespace/assets/theme.qss', 'factories/example/payload.zip'):
+                target = root/name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b'functional resource')
+            check_repository_assets(root)

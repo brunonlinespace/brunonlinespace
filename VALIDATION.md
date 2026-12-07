@@ -1,15 +1,27 @@
-# brunonlinespace 0.2.1 — complete factory collection
+# brunonlinespace 0.2.2 — screenshot-free source and authorised profile link correction
 
-Baseline: exact issued 0.2.0 source ZIP, SHA-256 `22a0f9662aace8643e1ddbfb63dedaa7b62af611c101a350a05f163c52cc55de`. Its checksum and independent release gate passed.
+Baseline: supplied issued `brunonlinespace-0.2.1-source.zip`, SHA-256 `95dc1fc2e2185fa5bcb102635fdd6e1c036d01459ddb909e1c782d522075f073`. Its independent release gate and complete source manifest passed; no separate 0.2.1 checksum sidecar was available in this session.
 
 ## Scope
 
-- Add the exact issued Hub & Goodies RPM Factory 0.0.1 adapter and the two X-series adapters (AppImage 10X-02 and EXE 8X-02). All nine new files match the independently issued adapter ZIP members byte-for-byte; each new payload also matches its standalone ZIP. The six earlier packages (18 files) are unchanged. Nine distinct IDs coexist. No auto-copy or new discovery behaviour; user overrides still take precedence in the default mode. Select Application folder only to use exactly the bundled collection.
-- Update release identity, collection documentation, independent pinned factory inventory, and source checksum manifest. Add application-only discovery regression for all nine factories. The root profile README, original logo, 14 Suite Pythoine screenshots, Developer Intake, theme engine and runtime logic (apart from release version constant) are unchanged. Removed LinSpectacles screenshot directory remains absent.
-- No factory engine, original application source or Suite Pythoine changes. X-series packages remain experimental. Native builds, Qt GUI acceptance and remote publication are not part of this packaging correction. No remote actions performed.
+- Remove the entire root `suite-pythoine/` demonstration screenshot tree (14 PNGs, three screenshot subdirectories). The previously removed root `linspectacles/` collection remains absent.
+- Reject reintroduction of either tree and screenshot-named source entries, including empty directories and common case/separator variants. This is a name-based gate, not visual classification of arbitrarily renamed images. Independent factory payloads remain immutable; no screenshot-named members were found in their nine ZIPs.
+- Correct only the Suite Pythoine GitHub link in the root profile README; preserve every other byte, the canonical logo, all nine factory packages (including every adapter file), functional assets, Developer Intake, discovery and theme implementation. Only version identity, the authorised profile link, internal documentation, release validation and screenshot-policy tests change. No factory or runtime behaviour changes.
+- Regenerate the exact repository-relative source manifest in the existing package-local location.
 
-## Validation
+## Acceptance
 
-- 81 tests executed: 75 passed, 6 skipped (PyQt6 unavailable). New application-only discovery test verifies all nine distinct identities, version and payload digests without creating a user store. Existing factory collection tamper tests and local execution test pass.
-- Independent release gate and exact source inventory passed. Source comparison: 71 unchanged, 9 modified, 9 added, 0 removed. The only application code change is the version constant.
-- Fresh-extraction validation is required before issue; no native packaging or remote submission is claimed.
+Native Qt and packaged-runtime acceptance are outside this source-only correction. No builds or remote submissions are authorised or performed.
+
+## Authorised profile README correction
+
+- Previous URL: `https://github.com/brunonlinespace/suite-pythoine`
+- Corrected URL: `https://github.com/suite-pythoine`
+- Previous README SHA-256: `8297ec4fb6ac37af5d7130f04b382421b2e4e4ce0daa4367f6ebbc03c8a94951`
+- New locked README SHA-256: `ca3a46a581b478a5cd1a736397b57eaa9082dc15d4894ae910d959db8f78defc`
+- The original README bytes with only the single URL replaced exactly equal the new README. No other links or prose were edited. The independent release gate pins the new digest.
+
+## Source comparison
+
+- 89 baseline files, 75 release files; 66 unchanged, 9 modified, 0 added, 14 removed. All 28 factory files are byte-for-byte unchanged. All removed files are authorised screenshots.
+- Screenshot-only candidate regression tests: 77 passed, 6 skipped (PyQt6 unavailable). Final amended archive requires fresh-extraction tests before issue.
