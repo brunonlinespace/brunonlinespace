@@ -2,12 +2,12 @@
   "schema": 1,
   "id": "pythoine-appimage-factory",
   "name": "Pythoine Universal AppImage Factory",
-  "version": "9",
+  "version": "10",
   "family": "Pythoine",
   "description": "Controlled glibc 2.34 x86-64 AppImage production.",
-  "adapter_version": "1",
-  "payload_sha256": "34f8316fad119f3cd4a5f00478a64bba1c580441142fa7f29c0858de5cf44251",
-  "payload_root": "Pythoine-Universal-AppImage-Factory-9",
+  "adapter_version": "2",
+  "payload_sha256": "36bd45f2b3b4cfa9575f71a347fd7b128f63a91d5b9af063e89c32a237529c32",
+  "payload_root": "Pythoine-Universal-AppImage-Factory-10",
   "operations": [
     {
       "id": "inspect",

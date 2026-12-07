@@ -1,3 +1,5 @@
-# Pythoine Universal Flatpak Factory 1
+# Universal Flatpak Factory 6 — adapter 4
 
-Original release archive: `Pythoine-Universal-Flatpak-Factory-1.zip`, stored unmodified as `payload.zip`. Extract it and follow its own README for CLI preparation. No Flatpak build or graphical operation is provided at this stage. The outer metadata only enables discovery as a deferred factory.
+Requires brunonlinespace 0.1.5. Copy this complete folder into the live Factories Folder and refresh. The immutable payload is the exact issued Factory 6 source archive. All prior operations remain. Repository operations: build sources and stage repository, stage from previous builds, stage from a bundle, preview update, verify distribution, promote approved local snapshot. The GUI selects one build directory or bundle per operation; the CLI accepts multiple. Use trusted sources and a fresh output directory. Native Flatpak and OSTree tools are required; GPG is required for signed repositories. No internet upload. Read the payload README and VALIDATION.md before using. Review publication-plan.json and its printed SHA-256, then manually enter the digest and re-enter the deployment path. Partial consent and approvals are never remembered. Native repository/build and Qt acceptance pending. Do not use for public distribution until native acceptance.
+
+Factory 6 is a corrective candidate. See the payload docs/FINDINGS_REGISTER.md and docs/NATIVE_TEST_PROCEDURE.md.

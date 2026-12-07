@@ -3,13 +3,14 @@ import os, sys, threading, json
 from pathlib import Path
 from PyQt6.QtCore import Qt, QSize, QEvent, QUrl, QThread, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QDesktopServices, QFontDatabase, QTextCursor
-from PyQt6.QtWidgets import (QApplication,QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QListWidget,QListWidgetItem,QPushButton,QComboBox,QCheckBox,QGroupBox,QPlainTextEdit,QMessageBox,QFileDialog,QScrollArea,QFrame,QStyle,QWizard,QWizardPage,QAbstractItemView,QDialogButtonBox)
+from PyQt6.QtWidgets import (QApplication,QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QListWidget,QListWidgetItem,QPushButton,QComboBox,QCheckBox,QGroupBox,QPlainTextEdit,QMessageBox,QFileDialog,QScrollArea,QFrame,QStyle,QWizard,QWizardPage,QAbstractItemView,QDialogButtonBox,QMenu)
 from . import __version__
-from .paths import locations,Settings, migrate_legacy
+from .paths import locations,Settings, migrate_legacy, factory_stores, FACTORY_MODES
 from .developer.developer_intake import DeveloperIntakeConfig, DeveloperComponentCatalog, DeveloperIntakeDialog
 from .developer.developer_intake_vault import cleanup_stale_intake_vaults
 from PyQt6.QtGui import QShortcut, QKeySequence
-from .contract import discover, availability,validate,command,load,execution_environment
+from .contract import discover_stores, inventory_signature, protect_factory_stores, availability,validate,command,load,execution_environment,probe_python,fresh_output,python_runner
+from .factory_results import result_lines
 from .execution import run
 from .history import read_history
 from .operation_ui import configure_operation_window,operation_branding_header
@@ -44,6 +45,7 @@ class HistoryDialog(QDialog):
         for r in self.records:
             self.runs.addItem(f"{r['status']} • {r['factory']} • {r['operation']} • {r['started']}")
         self.info=plain();layout.addWidget(self.info)
+        self.report=QPlainTextEdit();self.report.setReadOnly(True);self.report.hide();layout.addWidget(self.report,1)
         self.files=QListWidget();layout.addWidget(self.files,1)
         row=QHBoxLayout();self.log=button('Open Log',self.open_log);self.folder=button('Open Output Folder',self.open_output);self.artifact=button('Open Selected File',self.open_artifact)
         for b in (self.log,self.folder,self.artifact):row.addWidget(b)
@@ -54,8 +56,10 @@ class HistoryDialog(QDialog):
     def current(self):
         i=self.runs.currentRow();return self.records[i] if 0<=i<len(self.records) else None
     def sync(self,*_):
-        r=self.current();self.files.clear();self.log.setEnabled(bool(r and Path(r['log']).is_file()));self.folder.setEnabled(bool(r and r['output'] and Path(r['output']).is_dir()))
+        r=self.current();self.files.clear();self.report.clear();self.report.hide();self.log.setEnabled(bool(r and Path(r['log']).is_file()));self.folder.setEnabled(bool(r and r['output'] and Path(r['output']).is_dir()))
         if r:
+            if r.get('factory_report') or r.get('report_warning'):
+                self.report.setPlainText('Factory-reported results (not independent certification):\n'+'\n'.join(result_lines(r.get('factory_report') or {}))+'\n'+str(r.get('report_warning','')));self.report.show()
             self.info.setText(f"Exit code: {r.get('exit_code')} • Observed new/changed files (not verified artifacts)\n{r.get('inventory_warning','')}".rstrip())
             for a in r['artifacts']:
                 item=QListWidgetItem(f"{a['change']} — {a['path']}");item.setData(Qt.ItemDataRole.UserRole,a['path']);self.files.addItem(item)
@@ -101,8 +105,8 @@ class ExecutionWizard(QWizard):
         self.setOption(QWizard.WizardOption.NoBackButtonOnLastPage,True); self.setWindowIcon(QIcon(str(ICON))); self.worker=None; self.finished_run=False; self.pending=None; self.logpath=''; self.factory=factory; self.op=op; self.values=values; self.roots=roots; self.settings=settings
         review=QWizardPage(); review.setTitle('Review factory operation'); review.setSubTitle('Review the exact operation before starting the original factory.'); layout=QVBoxLayout(review)
         layout.addWidget(operation_branding_header(factory.meta['name'],f"Factory {factory.meta['version']} • Adapter {factory.meta['adapter_version']}",icon_path=ICON))
-        cmd,_=command(op,values,Path('<staged-payload>')); self.reviewed_env,env=execution_environment(op,values,roots)
-        summary=QPlainTextEdit(); summary.setReadOnly(True); summary.setPlainText('Command arguments (staged path resolved at execution):\n'+json.dumps(cmd,indent=2,ensure_ascii=False)+'\n\nEffective mapped environment (including inherited values):\n'+json.dumps(env,indent=2)+'\n\nOriginal payload SHA-256:\n'+factory.meta['payload_sha256']); layout.addWidget(summary,1)
+        self.reviewed_env,env=execution_environment(op,values,roots); cmd,_=command(op,values,Path('<staged-payload>'),self.reviewed_env)
+        summary=QPlainTextEdit(); summary.setReadOnly(True); summary.setPlainText('Command arguments (staged path resolved at execution):\n'+json.dumps(cmd,indent=2,ensure_ascii=False)+'\n\nEffective mapped environment (including inherited values):\n'+json.dumps(env,indent=2)+'\n\nFactory folder:\n'+str(factory.folder)+'\n\nOriginal payload SHA-256:\n'+factory.meta['payload_sha256']); layout.addWidget(summary,1)
         layout.addWidget(plain('Factories run with your user privileges. Only proceed with a factory package you trust. Existing environment variables are inherited (including credentials); mapped factory settings are shown above. A blank or unchecked setting inherits an existing value. Outputs may be written or replaced by the factory.'))
         self.trust=QCheckBox('I trust this factory and authorise this operation'); review.registerField('trust*',self.trust); layout.addWidget(self.trust)
         if op.get('confirmation'):
@@ -119,6 +123,7 @@ class ExecutionWizard(QWizard):
         row=QHBoxLayout(); self.copy=button('Copy visible log',lambda: QApplication.clipboard().setText(self.output.toPlainText())); self.save=button('Save full log…',self.save_log); self.save.setEnabled(False); row.addWidget(self.copy); row.addWidget(self.save); row.addStretch(); self.folder=button('Open Output Folder',self.open_output); self.folder.setEnabled(False); row.addWidget(self.folder); layout.addLayout(row)
         self.results=button('Execution Results…',lambda:HistoryDialog(self,self.roots['state'],self.logpath).exec());self.results.setEnabled(False);layout.addWidget(self.results)
         self.progress_id=self.addPage(page); self.currentIdChanged.connect(self.on_page); self.setButtonText(QWizard.WizardButton.NextButton,'Start'); self.setButtonText(QWizard.WizardButton.FinishButton,'Close'); self.collapsed=None
+        if op.get('show_details'): self.toggle.setChecked(True)
     def details(self,checked):
         if checked:
             self.collapsed=self.size(); self.output.show(); self.toggle.setText('Hide technical details'); screen=self.screen(); height=min(self.height()+200,screen.availableGeometry().height()-32) if screen else self.height()+200; self.resize(self.width(),max(self.height(),height))
@@ -184,8 +189,11 @@ class Operation(QDialog):
         self.widgets={}
         while self.form.rowCount(): self.form.removeRow(0)
         for field in self.op()['fields']:
-            k=field['id']; kind=field['kind']; default=field.get('default',''); default=str(self.settings.data.get('output',Path.home()/'brunonlinespace-Output')) if default=='@output' else sys.executable if default=='@python' else default
-            default=saved.get(k,default)
+            k=field['id']; kind=field['kind']; default=field.get('default',''); default=str(self.settings.data.get('output',Path.home()/'brunonlinespace-Output')) if default=='@output' else default
+            if default=='@python':
+                try: default=python_runner()
+                except ValueError: default=''
+            default=saved.get(k,default) if field.get('remember',True) else default
             if k=='source' and preserve_source and k not in saved and prior.get(k):default=prior[k]
             if kind=='bool': w=QCheckBox(); w.setChecked(bool(default)); w.toggled.connect(self.refresh)
             elif kind=='choice': w=QComboBox(); w.addItems(field['choices']); w.setCurrentText(str(default)); w.currentTextChanged.connect(self.refresh)
@@ -195,6 +203,7 @@ class Operation(QDialog):
             if kind in ('source','zip','file','directory','output'):
                 row=QHBoxLayout(); row.addWidget(w,1); row.addWidget(button('Browse…',lambda checked=False,f=field:self.browse(f)))
                 if kind=='source': row.addWidget(button('Directory…',lambda checked=False,f=field:self.browse(f,True)))
+                if k=='output' and self.op().get('empty_output'): row.addWidget(button('New Run…',lambda checked=False,w=w:w.setText(fresh_output(w.text() or str(Path.home()/'brunonlinespace-Output')))))
                 self.form.addRow(field['label']+':',row)
             else:self.form.addRow(field['label']+':',w)
         self.refresh()
@@ -223,8 +232,16 @@ class Operation(QDialog):
         try:
             values=validate(self.op(),self.values()); reason=availability(self.op());
             if reason: raise ValueError(reason)
-            execution_environment(self.op(),values,self.roots)
+            env,_=execution_environment(self.op(),values,self.roots)
+            probe_python(self.op(),env)
             wizard=ExecutionWizard(self,self.factory,self.op(),values,self.roots,self.settings); wizard.exec()
+            for field in self.op()['fields']:
+                if not field.get('remember',True):
+                    widget=self.widgets[field['id']]
+                    if field['kind']=='bool': widget.setChecked(bool(field.get('default',False)))
+                    elif field['kind']=='choice': widget.setCurrentText(str(field.get('default','')))
+                    else: widget.setText(str(field.get('default','')))
+            self.refresh()
         except (OSError,ValueError,RuntimeError) as e:error(self,e)
     def open_output(self):
         try:open_folder(Path(self.values()['output']).expanduser())
@@ -237,7 +254,7 @@ class Operation(QDialog):
 
 class Launcher(QDialog):
     def __init__(self,roots,settings):
-        super().__init__(); self.roots=roots; self.settings=settings; self.factory_root=roots['data']/'factories'; self.factory_root.mkdir(parents=True,exist_ok=True); self.factories={}; self.errors=[]
+        super().__init__(); self.roots=roots; self.settings=settings; self.factories={}; self.errors=[]; self.shadowed=[]
         self.intake_config=DeveloperIntakeConfig(roots['config']/'developer-intake.json'); self.intake_catalog=DeveloperComponentCatalog(roots['config']/'developer-components.json')
         self.setAcceptDrops(True)
         self.setWindowTitle(TITLE); self.resize(430,590); self.setMinimumSize(340,370); self.setWindowIcon(QIcon(str(ICON)))
@@ -246,7 +263,7 @@ class Launcher(QDialog):
         self.search=QLineEdit(); self.search.setPlaceholderText('Search factories, operations or descriptions…'); self.search.setClearButtonEnabled(True); self.search.textChanged.connect(self.filter); self.search.returnPressed.connect(self.launch); layout.addWidget(self.search)
         self.entries=QListWidget();self.entries.setIconSize(QSize(26,26));self.entries.setSpacing(1);self.entries.currentItemChanged.connect(self.sync);self.entries.itemDoubleClicked.connect(lambda _:self.launch()); self.entries.installEventFilter(self);self.entries.viewport().installEventFilter(self);self.search.installEventFilter(self);layout.addWidget(self.entries,1)
         row=QHBoxLayout();self.about_btn=button('About Factory',self.about_factory);self.launch_btn=button('Open Factory',self.launch);row.addWidget(self.about_btn);row.addWidget(self.launch_btn);layout.addLayout(row)
-        row=QHBoxLayout();row.addWidget(button('Configure…',self.configure));row.addWidget(button('Refresh',self.refresh));row.addWidget(button('Factories Folder',self.folder));layout.addLayout(row);layout.addWidget(button('Execution History…',lambda:HistoryDialog(self,self.roots['state']).exec()));self.status=plain();layout.addWidget(self.status);self.refresh();self.timer=QTimer(self);self.timer.setInterval(2000);self.timer.timeout.connect(self.check_inventory);self.timer.start()
+        row=QHBoxLayout();row.addWidget(button('Configure…',self.configure));row.addWidget(button('Refresh',self.refresh));self.folder_btn=QPushButton('Factories Folder');menu=QMenu(self.folder_btn);menu.addAction('Application Factories Folder',lambda:self.folder('application'));menu.addAction('User Factories Folder',lambda:self.folder('user'));self.folder_btn.setMenu(menu);row.addWidget(self.folder_btn);layout.addLayout(row);layout.addWidget(button('Execution History…',lambda:HistoryDialog(self,self.roots['state']).exec()));self.status=plain();layout.addWidget(self.status);self.refresh();self.timer=QTimer(self);self.timer.setInterval(2000);self.timer.timeout.connect(self.check_inventory);self.timer.start()
     def open_intake(self, path=None):
         dialog=DeveloperIntakeDialog(self,self.intake_config,self.intake_catalog,open_path_callback=open_folder)
         try:
@@ -263,18 +280,25 @@ class Launcher(QDialog):
         if len(urls)==1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).suffix.casefold()=='.zip':
             event.acceptProposedAction(); self.open_intake(Path(urls[0].toLocalFile()))
         else: event.ignore()
+    def active_stores(self):
+        return factory_stores(self.roots,self.settings.data.get('factory_mode','both'))
     def check_inventory(self):
-        try:
-            signature=tuple(sorted((p.name,(p/'factory.json').stat().st_mtime_ns if (p/'factory.json').exists() else -1,(p/'payload.zip').stat().st_mtime_ns if (p/'payload.zip').exists() else -1) for p in self.factory_root.iterdir() if p.is_dir()))
-            if signature!=getattr(self,'signature',None):self.signature=signature;self.refresh()
-        except OSError:pass
+        if inventory_signature(self.active_stores())!=getattr(self,'signature',None): self.refresh()
     def key(self):
         item=self.entries.currentItem();return item.data(Qt.ItemDataRole.UserRole) if item else None
     def sync(self,*_):
         yes=self.key() in self.factories;self.launch_btn.setEnabled(yes);self.about_btn.setEnabled(yes)
     def refresh(self):
-        try: valid,self.errors=discover(self.factory_root);self.factories={f.id:f for f in valid};self.filter();self.status.setText(f'{len(valid)} factories discovered'+(f' • {len(self.errors)} invalid (see Configure…)' if self.errors else '')+(f'\n{self.settings.warning}' if self.settings.warning else ''));self.status.setToolTip('\n'.join(self.errors))
-        except OSError as e:error(self,e)
+        stores=self.active_stores()
+        self.signature=inventory_signature(stores)
+        valid,self.errors,self.shadowed=discover_stores(stores)
+        self.factories={f.id:f for f in valid};self.filter()
+        message=f'{len(valid)} factories discovered'
+        if self.errors: message+=f' • {len(self.errors)} invalid'
+        if self.shadowed: message+=f' • {len(self.shadowed)} overridden'
+        if self.errors or self.shadowed: message+=' (see Configure…)'
+        self.status.setText(message+(f'\n{self.settings.warning}' if self.settings.warning else ''))
+        self.status.setToolTip('\n'.join([*(str(p) for p in stores),*self.errors,*self.shadowed]))
     def filter(self,*_):
         key=self.key();self.entries.blockSignals(True);self.entries.clear();first=None;restore=None;q=self.search.text().strip().casefold();groups={}
         for f in self.factories.values():
@@ -283,7 +307,7 @@ class Launcher(QDialog):
         for group in sorted(groups,key=lambda g:(g!='Pythoine',g.casefold())):
             heading=QListWidgetItem(group);heading.setFlags(Qt.ItemFlag.NoItemFlags);font=heading.font();font.setBold(True);heading.setFont(font);heading.setSizeHint(QSize(0,28));self.entries.addItem(heading)
             for f in sorted(groups[group],key=lambda f:f.meta['name']):
-                item=QListWidgetItem(f"{f.meta['name']}  ({f.meta['version']})");item.setData(Qt.ItemDataRole.UserRole,f.id);item.setSizeHint(QSize(0,39));item.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView));item.setToolTip(f.meta['description']+'\n'+f.meta.get('deferred_reason',''));self.entries.addItem(item);first=first or item
+                item=QListWidgetItem(f"{f.meta['name']}  ({f.meta['version']})");item.setData(Qt.ItemDataRole.UserRole,f.id);item.setSizeHint(QSize(0,39));item.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView));item.setToolTip(f.meta['description']+'\n'+str(f.folder)+'\n'+f.meta.get('deferred_reason',''));self.entries.addItem(item);first=first or item
                 if f.id==key:restore=item
         if first:self.entries.setCurrentItem(restore or first)
         self.entries.blockSignals(False);self.sync()
@@ -300,26 +324,40 @@ class Launcher(QDialog):
         f=self.factories.get(self.key())
         if f:
             try:
-                current=load(f.folder)
-                if current.fingerprint!=f.fingerprint:raise ValueError('Factory metadata changed; refresh first')
+                valid,_,_=discover_stores(self.active_stores())
+                current=next((item for item in valid if item.id==f.id),None)
+                if current is None or current.folder!=f.folder or current.fingerprint!=f.fingerprint:
+                    self.refresh();raise ValueError('Factory location or metadata changed; review the refreshed list first')
                 Operation(self,f,self.roots,self.settings).exec()
             except (OSError,ValueError,KeyError,TypeError,AttributeError,RecursionError) as e:error(self,e)
     def about_factory(self):
         f=self.factories.get(self.key())
         if f:
             msg=QMessageBox(self);msg.setWindowTitle('About Factory');msg.setTextFormat(Qt.TextFormat.PlainText);msg.setText(f"{f.meta['name']} {f.meta['version']}\n\n{f.meta['description']}\n\nAdapter {f.meta['adapter_version']}\n{f.folder}\nSHA-256: {f.meta['payload_sha256']}\n\n"+'\n'.join(op['label']+': '+(availability(op) or 'Available') for op in f.meta['operations'])+f.meta.get('deferred_reason',''));msg.exec()
-    def folder(self):
-        try:self.factory_root.mkdir(parents=True,exist_ok=True);open_folder(self.factory_root)
+    def folder(self,mode):
+        try:
+            path=factory_stores(self.roots,mode)[0];path.mkdir(parents=True,exist_ok=True);open_folder(path)
         except OSError as e:error(self,e)
     def configure(self):
-        d=QDialog(self);d.setWindowTitle(f'Configuration — {TITLE}');d.resize(600,300);layout=QVBoxLayout(d);form=QFormLayout();theme=QComboBox();theme.addItems(['System','Dark','Light']);theme.setCurrentText(str(self.settings.data.get('theme','system')).title());form.addRow('Appearance:',theme);out=QLineEdit(str(self.settings.data.get('output',Path.home()/'brunonlinespace-Output')));form.addRow('Default output:',out);form.addRow('Factories:',plain(str(self.factory_root)));layout.addLayout(form);layout.addWidget(plain('brunonlinespace '+__version__+' • Standalone graphical factory host'));layout.addWidget(plain('\n'.join(self.errors) if self.errors else 'No discovery errors.'));buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);layout.addWidget(buttons)
+        d=QDialog(self);d.setWindowTitle(f'Configuration — {TITLE}');d.resize(640,420)
+        layout=QVBoxLayout(d);form=QFormLayout()
+        theme=QComboBox();theme.addItems(['System','Dark','Light']);theme.setCurrentText(str(self.settings.data.get('theme','system')).title());form.addRow('Appearance:',theme)
+        out=QLineEdit(str(self.settings.data.get('output',Path.home()/'brunonlinespace-Output')));form.addRow('Default output:',out)
+        mode=QComboBox()
+        for key,label in FACTORY_MODES.items(): mode.addItem(label,key)
+        mode.setCurrentIndex(max(0,mode.findData(self.settings.data.get('factory_mode','both'))));form.addRow('Factory locations:',mode)
+        form.addRow('Application factories:',plain(str(self.roots['application_factories'])))
+        form.addRow('User factories:',plain(str(self.roots['data']/'factories')))
+        layout.addLayout(form);layout.addWidget(plain('brunonlinespace '+__version__+' • Standalone graphical factory host'))
+        details=QPlainTextEdit();details.setReadOnly(True);details.setPlainText('\n'.join(self.errors+self.shadowed) or 'No discovery errors or overridden factories.');layout.addWidget(details,1)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);layout.addWidget(buttons)
         if d.exec()==QDialog.DialogCode.Accepted:
             try:
                 if not out.text().strip(): raise ValueError('Default output directory is required')
                 target=Path(out.text()).expanduser().resolve()
                 if target.exists() and not target.is_dir(): raise ValueError('Default output must be a directory')
-                if target.is_relative_to(self.factory_root.resolve()): raise ValueError('Default output must be outside the factory store')
-                self.settings.data.update(theme=theme.currentText().lower(),output=str(target));self.settings.save();apply_theme(QApplication.instance(),theme.currentText().lower())
+                protect_factory_stores([str(target)],self.roots)
+                self.settings.data.update(theme=theme.currentText().lower(),output=str(target),factory_mode=mode.currentData());self.settings.save();apply_theme(QApplication.instance(),theme.currentText().lower());self.refresh()
             except (OSError,ValueError,RuntimeError) as e:error(self,e)
 
 def main():

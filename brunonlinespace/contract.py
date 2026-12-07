@@ -1,7 +1,9 @@
 """Qt-free discovery and declarative adapter contract. No factory imports."""
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-import hashlib, json, os, re, shutil, stat, sys, zipfile, datetime, platform
+import hashlib, json, os, re, shutil, stat, sys, zipfile, datetime, platform, subprocess, uuid
+
+from .paths import factory_stores
 
 ID = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
 FIELD = re.compile(r'[a-z][a-z0-9_]*\Z')
@@ -83,6 +85,11 @@ def load(folder):
         if not array(op['platforms'],'platforms') or not set(op['platforms']) <= {'linux','win32'}: raise ValueError('Invalid platforms')
         if op['runner'] not in ('python','bash','powershell'): raise ValueError('Invalid runner')
         relative(op['entry'])
+        if 'show_details' in op and type(op['show_details']) is not bool: raise ValueError('Invalid show_details setting')
+        if 'empty_output' in op and type(op['empty_output']) is not bool: raise ValueError('Invalid empty_output')
+        if 'runtime_branch_field' in op and not isinstance(op['runtime_branch_field'],str): raise ValueError('Invalid runtime branch field')
+        for module in array(op.get('python_modules',[]),'python_modules'):
+            if op['runner']!='python' or not isinstance(module,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*',module): raise ValueError('Invalid Python dependency probe')
         fields = {}
         for tool in array(op.get('requires',[]),'requires'): text(tool,'required tool')
         if 'confirmation' in op: text(op['confirmation'],'confirmation',True)
@@ -98,7 +105,14 @@ def load(folder):
                 if field['kind']=='bool' and type(default) is not bool: raise ValueError('Invalid boolean default')
                 if field['kind']!='bool': text(default,'default',True)
                 if field['kind']=='choice' and default not in field['choices']: raise ValueError('Invalid choice default')
+            if 'remember' in field and type(field['remember']) is not bool: raise ValueError('Invalid remember policy')
             fields[k] = field
+        if op.get('empty_output') and fields.get('output',{}).get('kind')!='output': raise ValueError('Empty output requires output field')
+        if 'runtime_branch_field' in op and fields.get(op['runtime_branch_field'],{}).get('kind')!='text': raise ValueError('Invalid runtime branch field')
+        if 'result_report' in op:
+            report=mapping(op['result_report'],'result_report')
+            if set(report)!={'path','stage'} or not op.get('empty_output'): raise ValueError('Report requires fresh output and explicit stage')
+            relative(report['path']); text(report['stage'],'report stage')
         for arg in array(op['args'],'args'):
             if isinstance(arg,str): text(arg,'literal argument',True); continue
             if not isinstance(arg,dict) or arg.get('field') not in fields or arg.get('style','value') not in ('value','flag','repeat'): raise ValueError('Invalid argument')
@@ -112,15 +126,93 @@ def load(folder):
     return Factory(folder,m,hashlib.sha256(raw).hexdigest())
 
 
-def discover(root):
-    valid=[]; errors=[]
-    if not root.exists(): return valid,errors
-    for p in sorted(root.iterdir(),key=lambda p:p.name.casefold()):
-        if p.name.startswith('.'): continue
+def discover_stores(stores):
+    """One adapter per ID, first store wins. Do not silently fall back from an invalid override."""
+    valid=[]; errors=[]; shadowed=[]; claimed={}
+    for root in stores:
+        root=Path(root)
         try:
-            if p.is_dir() or p.is_symlink(): valid.append(load(p))
-        except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError) as e: errors.append(f'{p.name}: {e}')
+            if linked(root): raise ValueError('Linked factory store is not supported')
+            if not root.exists(): continue
+            if not root.is_dir(): raise ValueError('Factory store is not a directory')
+            children=sorted(root.iterdir(),key=lambda p:p.name.casefold())
+        except (OSError,ValueError) as e:
+            errors.append(f'{root}: {e}'); continue
+        for p in children:
+            if p.name.startswith('.'): continue
+            try:
+                if not (p.is_dir() or linked(p)): continue
+                if p.name in claimed:
+                    shadowed.append(f'{p} shadowed by {claimed[p.name]}'); continue
+                # Reserve the ID even if the preferred package cannot be loaded.
+                claimed[p.name]=p
+                valid.append(load(p))
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError) as e:
+                errors.append(f'{p}: {e}')
+    return valid,errors,shadowed
+
+
+def discover(root):
+    valid,errors,_=discover_stores([root])
     return valid,errors
+
+
+def inventory_signature(stores):
+    """Detect changes in either location, including creation/removal of missing stores."""
+    def stamp(path):
+        try:
+            s=path.lstat()
+            return (s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_ino)
+        except OSError: return None
+    result=[]
+    for root in stores:
+        root=Path(root)
+        result.append((str(root),stamp(root)))
+        try:
+            if linked(root) or not root.is_dir(): continue
+            for p in sorted(root.iterdir(),key=lambda p:p.name):
+                if p.name.startswith('.') or not (p.is_dir() or linked(p)): continue
+                result.append((str(p),stamp(p),None if linked(p) else stamp(p/'factory.json'),None if linked(p) else stamp(p/'payload.zip')))
+        except OSError as e: result.append((str(root),type(e).__name__,e.errno))
+    return tuple(result)
+
+
+def protect_factory_stores(paths, roots):
+    # Protect both stores even when one is disabled for discovery.
+    stores=[p.resolve() for p in factory_stores(roots)]
+    for value in paths:
+        path=Path(value).expanduser()
+        if not path.is_absolute(): raise ValueError('Output and cache paths must be absolute')
+        resolved=path.resolve()
+        if any(resolved.is_relative_to(store) or store.is_relative_to(resolved) for store in stores):
+            raise ValueError('Outputs and build caches must be outside the immutable factory stores')
+
+
+def python_runner(env=None):
+    if not getattr(sys,'frozen',False): return sys.executable
+    path=(env if env is not None else os.environ).get('PATH','')
+    for name in ('python3','python','python.exe'):
+        found=shutil.which(name,path=path)
+        if found and Path(found).resolve()!=Path(sys.executable).resolve(): return str(Path(found).absolute())
+    raise ValueError('External Python 3.11+ is required on PATH (the packaged host is not Python)')
+
+
+def probe_python(op, env=None):
+    if op['runner']!='python': return
+    interpreter=python_runner(env)
+    modules=op.get('python_modules',[])
+    if not modules and not getattr(sys,'frozen',False): return
+    script="import sys, importlib; assert sys.version_info >= (3,11), 'Python 3.11+ required'; [importlib.import_module(m) for m in sys.argv[1:]]"
+    try:
+        result=subprocess.run([interpreter,'-P','-c',script,*modules],env=env,cwd=str(Path.home()),capture_output=True,text=True,errors='replace',timeout=15)
+    except (OSError,subprocess.TimeoutExpired) as exc: raise ValueError(f'Cannot check factory Python {interpreter}: {exc}') from exc
+    if result.returncode: raise ValueError(f'Factory Python {interpreter} cannot load required modules ({", ".join(modules) or "Python 3.11+"}). Install dependencies in that interpreter. {result.stderr[-1000:].strip()}')
+
+
+def fresh_output(value):
+    p=Path(value).expanduser().resolve()
+    # Suggest a sibling; never create or delete a directory during configuration.
+    return str(p.with_name(p.name+'-run-'+uuid.uuid4().hex[:12])) if p.name else str(p/('run-'+uuid.uuid4().hex[:12]))
 
 
 def availability(op):
@@ -130,6 +222,9 @@ def availability(op):
         if not any(shutil.which(t) for t in tool.split('|')): return 'Missing: '+tool.replace('|',' or ')
     if op['runner']=='powershell' and not (shutil.which('powershell.exe') or shutil.which('pwsh')): return 'Missing PowerShell'
     if op['runner']=='bash' and not shutil.which('bash'): return 'Missing bash'
+    if op['runner']=='python':
+        try: python_runner()
+        except ValueError as e: return str(e)
     return ''
 
 
@@ -146,7 +241,9 @@ def validate(op, values):
             if f.get('required'): raise ValueError(f"{f['label']} is required")
             out[k]=''; continue
         if kind in ('file','zip','directory','source','output'):
-            p=Path(v).expanduser().resolve()
+            original=Path(v).expanduser()
+            if kind=='output' and linked(original): raise ValueError('Linked output root is not supported')
+            p=original.resolve()
             if kind in ('file','zip') and not p.is_file(): raise ValueError(f'{p} is not a file')
             if kind=='zip' and (p.suffix.lower()!='.zip' or not zipfile.is_zipfile(p)): raise ValueError('Choose a ZIP archive')
             if kind=='directory' and not p.is_dir(): raise ValueError(f'{p} is not a directory')
@@ -160,12 +257,18 @@ def validate(op, values):
         elif kind=='sha256' and not SHA.fullmatch(v.lower()): raise ValueError('Expected a 64-character SHA-256 digest')
         if kind=='sha256': v=v.lower()
         out[k]=v
+    if op.get('empty_output'):
+        p=Path(out['output'])
+        if p.exists() and any(p.iterdir()): raise ValueError('Output must be empty; choose a fresh run directory')
+        source=out.get('source')
+        if source and Path(source).is_dir() and p.is_relative_to(Path(source)): raise ValueError('Output must be outside input source directories')
+    if 'runtime_branch_field' in op and not re.fullmatch(r'[0-9]+\.[0-9]+',out[op['runtime_branch_field']]): raise ValueError('Invalid KDE runtime branch (use e.g. 6.10)')
     return out
 
 
-def command(op, values, root):
+def command(op, values, root, env=None):
     entry=str(root / relative(op['entry']))
-    if op['runner']=='python': args=[sys.executable,'-u',entry]
+    if op['runner']=='python': args=[python_runner(env),'-u',entry]
     elif op['runner']=='bash': args=[shutil.which('bash') or 'bash',entry]
     else: args=[shutil.which('powershell.exe') or shutil.which('pwsh') or 'powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',entry]
     for a in op['args']:
@@ -184,7 +287,7 @@ def command(op, values, root):
 def execution_environment(op, values, roots, inherited=None):
     """Freeze the reviewed environment, including inherited mapped settings."""
     env=dict(os.environ if inherited is None else inherited)
-    _, overrides=command(op,values,Path('.'))
+    _, overrides=command(op,values,Path('.'),env)
     env.update(overrides)
     env.update(PYTHONDONTWRITEBYTECODE='1',PYTHONUNBUFFERED='1')
     mapped={key:env[key] for key in op.get('env',{}) if key in env}
@@ -194,14 +297,12 @@ def execution_environment(op, values, roots, inherited=None):
     if mapped.get('PYTHOINE_RELEASE_BUILD')=='1':
         for key in ('APPIMAGETOOL_SHA256','APPIMAGE_RUNTIME_SHA256'):
             if not SHA.fullmatch(mapped.get(key,'').lower()): raise ValueError('Pinned release needs both SHA-256 hashes (explicit or inherited)')
-    store=(roots['data']/'factories').resolve() if 'data' in roots else None
     paths=[values[f['id']] for f in op['fields'] if f['kind']=='output' and values.get(f['id'])]
+    # Mapped output fields can inherit cache/output paths from the environment.
+    output_fields={f['id'] for f in op['fields'] if f['kind']=='output'}
+    paths.extend(mapped[key] for key,field in op.get('env',{}).items() if field in output_fields and mapped.get(key))
     if mapped.get('PYTHOINE_FACTORY_CACHE'): paths.append(mapped['PYTHOINE_FACTORY_CACHE'])
-    if store:
-        for value in paths:
-            path=Path(value).expanduser()
-            if not path.is_absolute(): raise ValueError('Output and cache paths must be absolute')
-            if path.resolve().is_relative_to(store): raise ValueError('Outputs and build caches must be outside the immutable factory store')
+    protect_factory_stores(paths,roots)
     return env,mapped
 
 

@@ -1,0 +1,363 @@
+{
+  "schema": 1,
+  "id": "pythoine-appimage-factory-10x",
+  "name": "Pythoine Universal AppImage Factory 10X-02 (Experimental)",
+  "version": "10X-02",
+  "family": "Pythoine",
+  "description": "Experimental 10X-02: common contract revision 2, generic identity independence gates, Qt and GTK technology selection. Native acceptance outstanding.",
+  "adapter_version": "3",
+  "payload_sha256": "628c971753487b7038bf894128d1b636e9264b603be02ec1a62eebc39839a5b2",
+  "payload_root": "Pythoine-Universal-AppImage-Factory-10X-02",
+  "operations": [
+    {
+      "id": "inspect",
+      "label": "Inspect",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "bash",
+      "entry": "build-appimage.sh",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source ZIP",
+          "kind": "zip",
+          "required": true
+        },
+        {
+          "id": "development",
+          "label": "Development build (allow missing distribution metadata)",
+          "kind": "bool",
+          "default": true,
+          "remember": false
+        },
+        {
+          "id": "frontends",
+          "label": "Frontend selection",
+          "kind": "choice",
+          "choices": [
+            "default",
+            "selected",
+            "all",
+            "qt",
+            "gtk4"
+          ],
+          "default": "default",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "extras",
+          "label": "Optional dependency groups (comma-separated)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "frontend_probes",
+          "label": "Frontend startup argv (JSON object, optional)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "launch_args",
+          "label": "Single-frontend no-argument launch selector (JSON array, optional)",
+          "kind": "text",
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--inspect",
+        {
+          "field": "development",
+          "style": "flag",
+          "flag": "--development"
+        },
+        {
+          "field": "frontends",
+          "style": "value",
+          "flag": "--frontends"
+        },
+        {
+          "field": "extras",
+          "style": "value",
+          "flag": "--extra"
+        },
+        {
+          "field": "frontend_probes",
+          "style": "value",
+          "flag": "--frontend-probes"
+        },
+        {
+          "field": "launch_args",
+          "style": "value",
+          "flag": "--launch-args"
+        }
+      ],
+      "requires": [
+        "python3",
+        "realpath"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "Plan",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "bash",
+      "entry": "build-appimage.sh",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source ZIP",
+          "kind": "zip",
+          "required": true
+        },
+        {
+          "id": "development",
+          "label": "Development build (allow missing distribution metadata)",
+          "kind": "bool",
+          "default": true,
+          "remember": false
+        },
+        {
+          "id": "frontends",
+          "label": "Frontend selection",
+          "kind": "choice",
+          "choices": [
+            "default",
+            "selected",
+            "all",
+            "qt",
+            "gtk4"
+          ],
+          "default": "default",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "extras",
+          "label": "Optional dependency groups (comma-separated)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "frontend_probes",
+          "label": "Frontend startup argv (JSON object, optional)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "launch_args",
+          "label": "Single-frontend no-argument launch selector (JSON array, optional)",
+          "kind": "text",
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--plan",
+        {
+          "field": "development",
+          "style": "flag",
+          "flag": "--development"
+        },
+        {
+          "field": "frontends",
+          "style": "value",
+          "flag": "--frontends"
+        },
+        {
+          "field": "extras",
+          "style": "value",
+          "flag": "--extra"
+        },
+        {
+          "field": "frontend_probes",
+          "style": "value",
+          "flag": "--frontend-probes"
+        },
+        {
+          "field": "launch_args",
+          "style": "value",
+          "flag": "--launch-args"
+        }
+      ],
+      "requires": [
+        "python3",
+        "realpath"
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Build AppImage",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "bash",
+      "entry": "build-appimage.sh",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source ZIP",
+          "kind": "zip",
+          "required": true
+        },
+        {
+          "id": "output",
+          "label": "10X-02 output directory",
+          "kind": "output",
+          "required": true,
+          "default": "~/brunonlinespace-Output/10X-02"
+        },
+        {
+          "id": "release_date",
+          "label": "Release date (YYYY-MM-DD)",
+          "kind": "date"
+        },
+        {
+          "id": "release_build",
+          "label": "Pinned release build",
+          "kind": "bool"
+        },
+        {
+          "id": "tool_hash",
+          "label": "AppImageTool SHA-256",
+          "kind": "sha256"
+        },
+        {
+          "id": "runtime_hash",
+          "label": "Runtime SHA-256",
+          "kind": "sha256"
+        },
+        {
+          "id": "cache",
+          "label": "10X-02 factory cache directory",
+          "kind": "output",
+          "default": "~/.cache/pythoine-universal-appimage-factory-10X-02",
+          "required": true
+        },
+        {
+          "id": "image",
+          "label": "10X-02 container image base (GTK suffix selected automatically)",
+          "kind": "text",
+          "default": "localhost/pythoine-universal-appimage-factory:10X-02-glibc234-py312-qt",
+          "required": true
+        },
+        {
+          "id": "tool_path",
+          "label": "AppImageTool override",
+          "kind": "file"
+        },
+        {
+          "id": "runtime_path",
+          "label": "Runtime override",
+          "kind": "file"
+        },
+        {
+          "id": "development",
+          "label": "Development build (allow missing distribution metadata)",
+          "kind": "bool",
+          "default": true,
+          "remember": false
+        },
+        {
+          "id": "frontends",
+          "label": "Frontend selection",
+          "kind": "choice",
+          "choices": [
+            "default",
+            "selected",
+            "all",
+            "qt",
+            "gtk4"
+          ],
+          "default": "default",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "extras",
+          "label": "Optional dependency groups (comma-separated)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "frontend_probes",
+          "label": "Frontend startup argv (JSON object, optional)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "launch_args",
+          "label": "Single-frontend no-argument launch selector (JSON array, optional)",
+          "kind": "text",
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "release_date",
+          "style": "value",
+          "flag": "--release-date"
+        },
+        {
+          "field": "development",
+          "style": "flag",
+          "flag": "--development"
+        },
+        {
+          "field": "frontends",
+          "style": "value",
+          "flag": "--frontends"
+        },
+        {
+          "field": "extras",
+          "style": "value",
+          "flag": "--extra"
+        },
+        {
+          "field": "frontend_probes",
+          "style": "value",
+          "flag": "--frontend-probes"
+        },
+        {
+          "field": "launch_args",
+          "style": "value",
+          "flag": "--launch-args"
+        }
+      ],
+      "requires": [
+        "python3",
+        "podman|docker",
+        "realpath"
+      ],
+      "x64": true,
+      "env": {
+        "PYTHOINE_RELEASE_BUILD": "release_build",
+        "APPIMAGETOOL_SHA256": "tool_hash",
+        "APPIMAGE_RUNTIME_SHA256": "runtime_hash",
+        "APPIMAGETOOL_PATH": "tool_path",
+        "APPIMAGE_RUNTIME_PATH": "runtime_path",
+        "PYTHOINE_10X_02_CACHE": "cache",
+        "PYTHOINE_10X_02_IMAGE": "image"
+      }
+    }
+  ]
+}

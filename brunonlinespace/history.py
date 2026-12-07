@@ -61,6 +61,14 @@ def read_history(state):
             if any('\x00' in a['path'] or not row['output'] or not Path(a['path']).is_absolute() or not Path(a['path']).is_relative_to(Path(row['output'])) or '..' in Path(a['path']).parts for a in row['artifacts']): raise ValueError('Invalid artifact path')
             log=Path(row['log']); logroot=(state/'logs').resolve()
             if log.resolve().parent!=logroot or log.name!=p.stem+'.log':raise ValueError('Invalid log reference')
+            report=row.get('factory_report')
+            if report is not None:
+                if not isinstance(report,dict) or not isinstance(report.get('rows'),list) or len(report['rows'])>2000: raise ValueError('Invalid saved factory report')
+                for r in report['rows']:
+                    if not isinstance(r,dict) or not isinstance(r.get('status'),str) or any(not isinstance(r.get(k,''),str) for k in ('id','version','source','error','last_completed_stage')): raise ValueError('Invalid saved result')
+                    if not isinstance(r.get('blockers',[]),list) or any(not isinstance(x,str) for x in r.get('blockers',[])): raise ValueError('Invalid saved blockers')
+                    if any(not isinstance(r.get(k,''),str) for k in ('verification_note','signature_trust')): raise ValueError('Invalid verification note')
+                    if 'reported_bundle' in r and (not isinstance(r['reported_bundle'],dict) or any(not isinstance(r['reported_bundle'].get(k),str) for k in ('path','sha256'))): raise ValueError('Invalid saved bundle')
             records.append(row)
         except (OSError,ValueError,TypeError,RuntimeError):errors+=1
     return sorted(records,key=lambda r:r['started'],reverse=True),errors

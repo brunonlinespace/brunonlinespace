@@ -2,12 +2,1556 @@
   "schema": 1,
   "id": "pythoine-flatpak-factory",
   "name": "Pythoine Universal Flatpak Factory",
-  "version": "1",
+  "version": "6",
+  "adapter_version": "4",
   "family": "Pythoine",
-  "description": "Catalogue-less Flatpak packaging preparation.",
-  "adapter_version": "1",
-  "payload_sha256": "1f48aca70f3a6d2333d4d4c74ea66b3f366f2ddf341214360f2716af8681cba6",
-  "payload_root": "Pythoine-Universal-Flatpak-Factory-1",
-  "operations": [],
-  "deferred_reason": "Graphical operation deferred. Factory 1 prepares packaging plans only; extract payload.zip and use its documented CLI."
+  "description": "Catalogue-less Flatpak build and restricted verification, repository staging, signing and explicitly approved local promotion. Native acceptance pending. Requires brunonlinespace 0.1.5.",
+  "payload_sha256": "f32ab929fabc43a956ff0aa2361745623b77d8001a8c030e13a7c74fdbc1f05d",
+  "payload_root": "Pythoine-Universal-Flatpak-Factory-6",
+  "operations": [
+    {
+      "id": "discover",
+      "label": "Discover",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "discover",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        }
+      ],
+      "requires": [],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "discover"
+      }
+    },
+    {
+      "id": "validate",
+      "label": "Validate",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "validate",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        }
+      ],
+      "requires": [],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "validate"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "assess",
+      "label": "Assess Compatibility",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "assess",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        }
+      ],
+      "requires": [],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "assess"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare Packaging",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "prepare",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        }
+      ],
+      "requires": [],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "prepare"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "resolve",
+      "label": "Resolve Dependencies",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "cache_dir",
+          "label": "Dependency cache directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "no_cache",
+          "label": "Disable persistent dependency cache",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "refresh_dependencies",
+          "label": "Refresh dependencies",
+          "kind": "bool",
+          "default": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "resolve",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        },
+        {
+          "field": "cache_dir",
+          "style": "value",
+          "flag": "--cache-dir"
+        },
+        {
+          "field": "no_cache",
+          "style": "flag",
+          "flag": "--no-persistent-cache"
+        },
+        {
+          "field": "refresh_dependencies",
+          "style": "flag",
+          "flag": "--refresh-dependencies"
+        }
+      ],
+      "requires": [
+        "flatpak"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "resolve"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "build",
+      "label": "Build Flatpak",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "cache_dir",
+          "label": "Dependency cache directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "no_cache",
+          "label": "Disable persistent dependency cache",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "refresh_dependencies",
+          "label": "Refresh dependencies",
+          "kind": "bool",
+          "default": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "build",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        },
+        {
+          "field": "cache_dir",
+          "style": "value",
+          "flag": "--cache-dir"
+        },
+        {
+          "field": "no_cache",
+          "style": "flag",
+          "flag": "--no-persistent-cache"
+        },
+        {
+          "field": "refresh_dependencies",
+          "style": "flag",
+          "flag": "--refresh-dependencies"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "flatpak-builder"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "build"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "export",
+      "label": "Build and Export",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "cache_dir",
+          "label": "Dependency cache directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "no_cache",
+          "label": "Disable persistent dependency cache",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "refresh_dependencies",
+          "label": "Refresh dependencies",
+          "kind": "bool",
+          "default": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "export",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        },
+        {
+          "field": "cache_dir",
+          "style": "value",
+          "flag": "--cache-dir"
+        },
+        {
+          "field": "no_cache",
+          "style": "flag",
+          "flag": "--no-persistent-cache"
+        },
+        {
+          "field": "refresh_dependencies",
+          "style": "flag",
+          "flag": "--refresh-dependencies"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "flatpak-builder"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "export"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "verify",
+      "label": "Build, Export and Verify",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "cache_dir",
+          "label": "Dependency cache directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "no_cache",
+          "label": "Disable persistent dependency cache",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "refresh_dependencies",
+          "label": "Refresh dependencies",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "allow_smoke_test",
+          "label": "Authorise application-declared smoke tests for this run",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "verify",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        },
+        {
+          "field": "cache_dir",
+          "style": "value",
+          "flag": "--cache-dir"
+        },
+        {
+          "field": "no_cache",
+          "style": "flag",
+          "flag": "--no-persistent-cache"
+        },
+        {
+          "field": "refresh_dependencies",
+          "style": "flag",
+          "flag": "--refresh-dependencies"
+        },
+        {
+          "field": "allow_smoke_test",
+          "style": "flag",
+          "flag": "--allow-smoke-test"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "flatpak-builder"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "verify"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "cache_info",
+      "label": "Inspect Dependency Cache",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "cache_dir",
+          "label": "Dependency cache directory (optional)",
+          "kind": "output"
+        }
+      ],
+      "args": [
+        "--cache-info",
+        {
+          "field": "cache_dir",
+          "style": "value",
+          "flag": "--cache-dir"
+        }
+      ],
+      "requires": [],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ]
+    },
+    {
+      "id": "repository",
+      "label": "Build Sources and Stage Repository",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "runtime",
+          "label": "KDE runtime branch",
+          "kind": "text",
+          "required": true,
+          "default": "6.10"
+        },
+        {
+          "id": "capabilities",
+          "label": "Additional capabilities (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "cache_dir",
+          "label": "Dependency cache directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "no_cache",
+          "label": "Disable persistent dependency cache",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "refresh_dependencies",
+          "label": "Refresh dependencies",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "deployment",
+          "label": "Managed local deployment directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "title",
+          "label": "Repository title",
+          "kind": "text",
+          "default": "Suite Pythoine"
+        },
+        {
+          "id": "remote",
+          "label": "Remote ID",
+          "kind": "text",
+          "default": "pythoine"
+        },
+        {
+          "id": "url",
+          "label": "HTTPS or local file URL (default: deployment/current/repository)",
+          "kind": "text"
+        },
+        {
+          "id": "signing_key",
+          "label": "Full GPG primary fingerprint (signed repository)",
+          "kind": "text"
+        },
+        {
+          "id": "gpg_home",
+          "label": "Existing GPG home directory (optional)",
+          "kind": "directory",
+          "remember": false
+        },
+        {
+          "id": "allow_unsigned",
+          "label": "Authorise unsigned local-only testing",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        },
+        {
+          "id": "static_deltas",
+          "label": "Generate static deltas",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "allow_partial",
+          "label": "Explicitly allow excluded inputs / partial result",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "repository",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "runtime",
+          "style": "value",
+          "flag": "--runtime-version"
+        },
+        {
+          "field": "capabilities",
+          "style": "repeat",
+          "flag": "--capability"
+        },
+        {
+          "field": "cache_dir",
+          "style": "value",
+          "flag": "--cache-dir"
+        },
+        {
+          "field": "no_cache",
+          "style": "flag",
+          "flag": "--no-persistent-cache"
+        },
+        {
+          "field": "refresh_dependencies",
+          "style": "flag",
+          "flag": "--refresh-dependencies"
+        },
+        {
+          "field": "deployment",
+          "flag": "--deployment",
+          "style": "value"
+        },
+        {
+          "field": "title",
+          "flag": "--repository-title",
+          "style": "value"
+        },
+        {
+          "field": "remote",
+          "flag": "--remote-id",
+          "style": "value"
+        },
+        {
+          "field": "url",
+          "flag": "--repository-url",
+          "style": "value"
+        },
+        {
+          "field": "signing_key",
+          "flag": "--signing-key",
+          "style": "value"
+        },
+        {
+          "field": "gpg_home",
+          "flag": "--gpg-home",
+          "style": "value"
+        },
+        {
+          "field": "allow_unsigned",
+          "flag": "--allow-unsigned-local",
+          "style": "flag"
+        },
+        {
+          "field": "static_deltas",
+          "flag": "--static-deltas",
+          "style": "flag"
+        },
+        {
+          "field": "allow_partial",
+          "flag": "--allow-partial",
+          "style": "flag"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "flatpak-builder",
+        "ostree"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "repository"
+      },
+      "runtime_branch_field": "runtime"
+    },
+    {
+      "id": "import_builds",
+      "label": "Stage Repository from Previous Builds",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Previous build run directory",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "deployment",
+          "label": "Managed local deployment directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "title",
+          "label": "Repository title",
+          "kind": "text",
+          "default": "Suite Pythoine"
+        },
+        {
+          "id": "remote",
+          "label": "Remote ID",
+          "kind": "text",
+          "default": "pythoine"
+        },
+        {
+          "id": "url",
+          "label": "HTTPS or local file URL (default: deployment/current/repository)",
+          "kind": "text"
+        },
+        {
+          "id": "signing_key",
+          "label": "Full GPG primary fingerprint (signed repository)",
+          "kind": "text"
+        },
+        {
+          "id": "gpg_home",
+          "label": "Existing GPG home directory (optional)",
+          "kind": "directory",
+          "remember": false
+        },
+        {
+          "id": "allow_unsigned",
+          "label": "Authorise unsigned local-only testing",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        },
+        {
+          "id": "static_deltas",
+          "label": "Generate static deltas",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "allow_partial",
+          "label": "Explicitly allow excluded inputs / partial result",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--from-builds",
+          "style": "value"
+        },
+        "--through",
+        "repository",
+        {
+          "field": "only",
+          "flag": "--only",
+          "style": "repeat"
+        },
+        {
+          "field": "output",
+          "flag": "--output",
+          "style": "value"
+        },
+        {
+          "field": "deployment",
+          "flag": "--deployment",
+          "style": "value"
+        },
+        {
+          "field": "title",
+          "flag": "--repository-title",
+          "style": "value"
+        },
+        {
+          "field": "remote",
+          "flag": "--remote-id",
+          "style": "value"
+        },
+        {
+          "field": "url",
+          "flag": "--repository-url",
+          "style": "value"
+        },
+        {
+          "field": "signing_key",
+          "flag": "--signing-key",
+          "style": "value"
+        },
+        {
+          "field": "gpg_home",
+          "flag": "--gpg-home",
+          "style": "value"
+        },
+        {
+          "field": "allow_unsigned",
+          "flag": "--allow-unsigned-local",
+          "style": "flag"
+        },
+        {
+          "field": "static_deltas",
+          "flag": "--static-deltas",
+          "style": "flag"
+        },
+        {
+          "field": "allow_partial",
+          "flag": "--allow-partial",
+          "style": "flag"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "ostree"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "repository"
+      }
+    },
+    {
+      "id": "import_bundle",
+      "label": "Stage Repository from Bundle",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Existing .flatpak bundle",
+          "kind": "file",
+          "required": true
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "deployment",
+          "label": "Managed local deployment directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "title",
+          "label": "Repository title",
+          "kind": "text",
+          "default": "Suite Pythoine"
+        },
+        {
+          "id": "remote",
+          "label": "Remote ID",
+          "kind": "text",
+          "default": "pythoine"
+        },
+        {
+          "id": "url",
+          "label": "HTTPS or local file URL (default: deployment/current/repository)",
+          "kind": "text"
+        },
+        {
+          "id": "signing_key",
+          "label": "Full GPG primary fingerprint (signed repository)",
+          "kind": "text"
+        },
+        {
+          "id": "gpg_home",
+          "label": "Existing GPG home directory (optional)",
+          "kind": "directory",
+          "remember": false
+        },
+        {
+          "id": "allow_unsigned",
+          "label": "Authorise unsigned local-only testing",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        },
+        {
+          "id": "static_deltas",
+          "label": "Generate static deltas",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "allow_partial",
+          "label": "Explicitly allow excluded inputs / partial result",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--from-bundle",
+          "style": "value"
+        },
+        "--through",
+        "repository",
+        {
+          "field": "output",
+          "flag": "--output",
+          "style": "value"
+        },
+        {
+          "field": "deployment",
+          "flag": "--deployment",
+          "style": "value"
+        },
+        {
+          "field": "title",
+          "flag": "--repository-title",
+          "style": "value"
+        },
+        {
+          "field": "remote",
+          "flag": "--remote-id",
+          "style": "value"
+        },
+        {
+          "field": "url",
+          "flag": "--repository-url",
+          "style": "value"
+        },
+        {
+          "field": "signing_key",
+          "flag": "--signing-key",
+          "style": "value"
+        },
+        {
+          "field": "gpg_home",
+          "flag": "--gpg-home",
+          "style": "value"
+        },
+        {
+          "field": "allow_unsigned",
+          "flag": "--allow-unsigned-local",
+          "style": "flag"
+        },
+        {
+          "field": "static_deltas",
+          "flag": "--static-deltas",
+          "style": "flag"
+        },
+        {
+          "field": "allow_partial",
+          "flag": "--allow-partial",
+          "style": "flag"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "ostree"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "repository"
+      }
+    },
+    {
+      "id": "publication_plan",
+      "label": "Preview Repository Update",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Previous build run directory",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Component globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "deployment",
+          "label": "Managed local deployment directory (optional)",
+          "kind": "output"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--from-builds",
+          "style": "value"
+        },
+        "--through",
+        "publication-plan",
+        {
+          "field": "only",
+          "flag": "--only",
+          "style": "repeat"
+        },
+        {
+          "field": "deployment",
+          "flag": "--deployment",
+          "style": "value"
+        },
+        {
+          "field": "output",
+          "flag": "--output",
+          "style": "value"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "ostree"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "publication-plan"
+      }
+    },
+    {
+      "id": "verify_repository",
+      "label": "Verify Staged Distribution",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Distribution directory",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "signing_key",
+          "label": "Expected GPG primary fingerprint (optional)",
+          "kind": "text"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--verify-repository",
+          "style": "value"
+        },
+        {
+          "field": "signing_key",
+          "flag": "--signing-key",
+          "style": "value"
+        },
+        {
+          "field": "output",
+          "flag": "--output",
+          "style": "value"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "ostree"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "verify-repository"
+      }
+    },
+    {
+      "id": "publish",
+      "label": "Promote Approved Local Snapshot",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Reviewed publication-plan.json",
+          "kind": "file",
+          "required": true
+        },
+        {
+          "id": "approve_plan",
+          "label": "Exact reviewed plan SHA-256",
+          "kind": "sha256",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "deployment",
+          "label": "Re-enter exact managed deployment directory",
+          "kind": "output",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "allow_partial",
+          "label": "Explicitly authorise partial publication",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--publish-plan",
+          "style": "value"
+        },
+        {
+          "field": "approve_plan",
+          "flag": "--approve-plan",
+          "style": "value"
+        },
+        {
+          "field": "deployment",
+          "flag": "--deployment",
+          "style": "value"
+        },
+        {
+          "field": "allow_partial",
+          "flag": "--allow-partial",
+          "style": "flag"
+        },
+        {
+          "field": "output",
+          "flag": "--output",
+          "style": "value"
+        }
+      ],
+      "requires": [
+        "flatpak",
+        "ostree",
+        "stat"
+      ],
+      "python_modules": [
+        "PIL.Image",
+        "packaging.requirements"
+      ],
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "publish"
+      }
+    }
+  ]
 }

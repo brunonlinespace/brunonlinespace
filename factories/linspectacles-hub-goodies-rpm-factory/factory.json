@@ -1,0 +1,392 @@
+{
+  "schema": 1,
+  "id": "linspectacles-hub-goodies-rpm-factory",
+  "name": "LinSpectacles Hub & Goodies RPM Factory",
+  "version": "0.0.1",
+  "family": "LinSpectacles",
+  "description": "Discover Hub, Modules and metapackages; prepare RPM inputs, build and explicitly submit SRPMs to Copr.",
+  "adapter_version": "1",
+  "payload_sha256": "f1820d1c44450c448ae07f20b26756380254405846aadd8ba689cbd6c91e84cc",
+  "payload_root": "linspectacles-hub-goodies-rpm-factory",
+  "operations": [
+    {
+      "id": "discover",
+      "label": "Discover / validate",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Hub or Goodies source ZIP / directory",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "source2",
+          "label": "Second source ZIP / directory (optional)",
+          "kind": "source"
+        },
+        {
+          "id": "only",
+          "label": "Package names or kinds (semicolon-separated globs; blank = all)",
+          "kind": "globs"
+        }
+      ],
+      "args": [
+        {
+          "field": "source"
+        },
+        {
+          "field": "source2"
+        },
+        "--through",
+        "discover",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        }
+      ],
+      "requires": [],
+      "show_details": true
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare RPM inputs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Hub or Goodies source ZIP / directory",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "source2",
+          "label": "Second source ZIP / directory (optional)",
+          "kind": "source"
+        },
+        {
+          "id": "only",
+          "label": "Package names or kinds (semicolon-separated globs; blank = all)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source"
+        },
+        {
+          "field": "source2"
+        },
+        "--through",
+        "prepare",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "requires": [
+        "bash"
+      ],
+      "show_details": true,
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "prepare"
+      }
+    },
+    {
+      "id": "build",
+      "label": "Build SRPMs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Hub or Goodies source ZIP / directory",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "source2",
+          "label": "Second source ZIP / directory (optional)",
+          "kind": "source"
+        },
+        {
+          "id": "only",
+          "label": "Package names or kinds (semicolon-separated globs; blank = all)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source"
+        },
+        {
+          "field": "source2"
+        },
+        "--through",
+        "build",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "requires": [
+        "bash",
+        "rpmbuild",
+        "rpm"
+      ],
+      "show_details": true,
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "build"
+      }
+    },
+    {
+      "id": "binary",
+      "label": "Build RPMs and SRPMs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Hub or Goodies source ZIP / directory",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "source2",
+          "label": "Second source ZIP / directory (optional)",
+          "kind": "source"
+        },
+        {
+          "id": "only",
+          "label": "Package names or kinds (semicolon-separated globs; blank = all)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source"
+        },
+        {
+          "field": "source2"
+        },
+        "--through",
+        "binary",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "requires": [
+        "bash",
+        "rpmbuild",
+        "rpm"
+      ],
+      "show_details": true,
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "binary"
+      }
+    },
+    {
+      "id": "submit",
+      "label": "Build and submit to Copr",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Hub or Goodies source ZIP / directory",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "source2",
+          "label": "Second source ZIP / directory (optional)",
+          "kind": "source"
+        },
+        {
+          "id": "only",
+          "label": "Package names or kinds (semicolon-separated globs; blank = all)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "project",
+          "label": "Copr project",
+          "kind": "text",
+          "required": true,
+          "default": "brunonlinespace/linspectacles"
+        }
+      ],
+      "args": [
+        {
+          "field": "source"
+        },
+        {
+          "field": "source2"
+        },
+        "--through",
+        "submit",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        },
+        {
+          "field": "project",
+          "flag": "--copr-project"
+        },
+        "--non-interactive"
+      ],
+      "requires": [
+        "bash",
+        "rpmbuild",
+        "rpm",
+        "copr-cli"
+      ],
+      "show_details": true,
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "submit"
+      },
+      "confirmation": "Submit selected source RPMs to Copr"
+    },
+    {
+      "id": "submit_existing",
+      "label": "Submit existing SRPMs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Existing SRPM directory",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "RPM name globs (semicolon-separated; blank = all)",
+          "kind": "globs"
+        },
+        {
+          "id": "output",
+          "label": "Fresh output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "project",
+          "label": "Copr project",
+          "kind": "text",
+          "required": true,
+          "default": "brunonlinespace/linspectacles"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "flag": "--submit-existing"
+        },
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        },
+        {
+          "field": "project",
+          "flag": "--copr-project"
+        },
+        "--non-interactive"
+      ],
+      "requires": [
+        "rpm",
+        "copr-cli"
+      ],
+      "show_details": true,
+      "empty_output": true,
+      "result_report": {
+        "path": "report.json",
+        "stage": "submit_existing"
+      },
+      "confirmation": "Submit selected source RPMs to Copr"
+    }
+  ]
+}

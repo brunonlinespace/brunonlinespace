@@ -2,12 +2,175 @@
   "schema": 1,
   "id": "linspectacles-github-release-factory",
   "name": "LinSpectacles GitHub Release Factory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "family": "LinSpectacles",
-  "description": "Source-only GitHub publication.",
-  "adapter_version": "1",
-  "payload_sha256": "54f109a856e15cf25c112491e5fb803c344fdac9d83383f2fcb43e78f7420471",
+  "description": "Preview and explicitly approve source-only LinSpectacles applet releases.",
+  "adapter_version": "2",
+  "payload_sha256": "a5c642a7c49845a92e57c46879bdb5a13e0425fbff6bb1a340f6b40cce711403",
   "payload_root": "linspectacles-github-release-factory",
-  "operations": [],
-  "deferred_reason": "Dedicated publication interface deferred. No publication or preview is executed by Develop Pythoine."
+  "operations": [
+    {
+      "id": "preview",
+      "label": "Preview GitHub Releases (read-only)",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "gui_release.py",
+      "fields": [
+        {
+          "id": "org",
+          "label": "GitHub organisation",
+          "kind": "text",
+          "required": true,
+          "default": "linspectacles"
+        },
+        {
+          "id": "workers",
+          "label": "Discovery workers",
+          "kind": "choice",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "default": "5"
+        },
+        {
+          "id": "verbose",
+          "label": "Include repositories without applet manifests",
+          "kind": "bool",
+          "default": false
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        "preview",
+        {
+          "field": "org",
+          "flag": "--org"
+        },
+        {
+          "field": "workers",
+          "flag": "--workers"
+        },
+        {
+          "field": "verbose",
+          "flag": "--verbose",
+          "style": "flag"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "show_details": true,
+      "requires": [
+        "gh"
+      ],
+      "empty_output": true
+    },
+    {
+      "id": "publish",
+      "label": "Publish Reviewed GitHub Releases",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "gui_release.py",
+      "fields": [
+        {
+          "id": "plan",
+          "label": "Reviewed publication-plan.json",
+          "kind": "file",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "approve_plan",
+          "label": "Reviewed plan SHA-256",
+          "kind": "sha256",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "workers",
+          "label": "Discovery workers",
+          "kind": "choice",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "default": "5"
+        },
+        {
+          "id": "allow_partial",
+          "label": "Allow safe rows when other repositories are blocked",
+          "kind": "bool",
+          "default": false,
+          "remember": false
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        "publish",
+        {
+          "field": "plan",
+          "flag": "--plan"
+        },
+        {
+          "field": "approve_plan",
+          "flag": "--approve-plan"
+        },
+        {
+          "field": "workers",
+          "flag": "--workers"
+        },
+        {
+          "field": "allow_partial",
+          "flag": "--allow-partial",
+          "style": "flag"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "show_details": true,
+      "requires": [
+        "gh"
+      ],
+      "empty_output": true,
+      "confirmation": "I reviewed this exact GitHub plan and understand that tags/releases cannot be undone by cancellation"
+    }
+  ]
 }

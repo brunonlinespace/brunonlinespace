@@ -1,0 +1,3 @@
+# Pythoine Universal AppImage Factory 10X-02 (Experimental) — adapter 3
+
+Copy this directory into brunonlinespace's live Factories Folder, replacing ONLY the older experimental `pythoine-appimage-factory-10x` directory; refresh. Do not replace production factories. Payload SHA-256: `628c971753487b7038bf894128d1b636e9264b603be02ec1a62eebc39839a5b2`. Development checkbox defaults on for experimental tests. Default frontend selection auto-selects a sole unambiguous GUI extra. For combined frontend testing supply actual startup argv JSON; for alternate-only builds optionally provide explicit no-argument launch selector JSON. See payload contract and native acceptance. GTK builds require native prerequisites. No new brunonlinespace release needed. Native acceptance pending.

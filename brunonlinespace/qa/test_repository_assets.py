@@ -14,7 +14,7 @@ class ProtectedRepositoryAssets(unittest.TestCase):
         for action in ('modify', 'delete', 'add_file', 'add_dir', 'rename', 'symlink'):
             with self.subTest(action=action), tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp)
-                for name in ('linspectacles','suite-pythoine'):
+                for name in ('suite-pythoine',):
                     shutil.copytree(ROOT/name,root/name)
                 target=root/next(iter(PROTECTED_FILES))
                 if action=='modify': target.write_bytes(target.read_bytes()+b'changed')
@@ -28,3 +28,9 @@ class ProtectedRepositoryAssets(unittest.TestCase):
                     try: target.symlink_to(outside)
                     except (OSError,NotImplementedError): continue
                 with self.assertRaises(AssertionError): check_repository_assets(root)
+
+    def test_removed_tree_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);shutil.copytree(ROOT/'suite-pythoine',root/'suite-pythoine')
+            (root/'linspectacles').mkdir()
+            with self.assertRaises(AssertionError):check_repository_assets(root)

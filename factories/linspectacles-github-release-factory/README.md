@@ -1,5 +1,5 @@
-# LinSpectacles GitHub Release Factory 0.1.0
+# LinSpectacles GitHub Release Factory 0.1.1
 
-Adapter contract 1. Original archive: `linspectacles-github-release-factory-0.1.0.zip`. `payload.zip` is byte-for-byte identical. Extract it independently for original CLI usage. Copy this entire directory into Develop Pythoine’s factories folder.
+Copy this entire directory into the live Factories Folder, then refresh. Adapter 2; host 0.1.9 recommended for automatic log visibility. The original user script is retained unchanged inside the payload, with a separate host-compatible CLI bridge. See the payload README for usage.
 
-SHA-256: `54f109a856e15cf25c112491e5fb803c344fdac9d83383f2fcb43e78f7420471`
+SHA-256: `a5c642a7c49845a92e57c46879bdb5a13e0425fbff6bb1a340f6b40cce711403`

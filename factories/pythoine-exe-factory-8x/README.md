@@ -1,0 +1,3 @@
+# Pythoine Universal EXE Factory 8X-02 (Experimental) — adapter 3
+
+Copy this directory into brunonlinespace's live Factories Folder, replacing ONLY the older experimental `pythoine-exe-factory-8x` directory; refresh. Do not replace production factories. Payload SHA-256: `15afa52998fd137bdbfe083245c0a36300c6349ab6249650b3ab42c1579123c2`. Development checkbox defaults on for experimental tests. Default frontend selection auto-selects a sole unambiguous GUI extra. For combined frontend testing supply actual startup argv JSON; for alternate-only builds optionally provide explicit no-argument launch selector JSON. See payload contract and native acceptance. GTK builds require native prerequisites. No new brunonlinespace release needed. Native acceptance pending.

@@ -1,10 +1,10 @@
-# brunonlinespace 0.1.2
+# brunonlinespace 0.2.1
 
 Standalone development and release management, ported from Develop Pythoine 0.0.4 and Suite Pythoine 1.0.6. Python 3.11+ and PyQt6 are required. The repository-root README is the immutable GitHub profile, not this application's documentation.
 
 ## Launch
 
-Linux: `python3 -m pip install -r brunonlinespace/requirements.txt` (prefer a virtual environment on managed distributions), then `./main.py` or `python3 main.py`. Windows PowerShell: `py -m pip install -r brunonlinespace/requirements.txt`, then `py main.py`. To open Intake with a specific source, pass a ZIP path as the first argument.
+Linux: `python3 -m pip install -r brunonlinespace/requirements.txt` (prefer a virtual environment on managed distributions), then `./main.py` or `python3 main.py`. Windows PowerShell: `py -m pip install -r brunonlinespace/requirements.txt`, then `py main.py`. To open Intake with a specific source, pass a ZIP path as the first argument. Use `./main.py --version` (Windows: `py main.py --version`) for a dependency-free version query; it does not launch Qt or initialise application storage.
 
 ## Developer Intake
 
@@ -12,7 +12,7 @@ Click **Developer Intake…**, press Ctrl+Alt+Shift+D, drop a ZIP onto the launc
 
 ## Factories
 
-Existing Develop Pythoine starter packages remain compatible. First launch imports previously installed factory directories and preferences from the old namespace, as well as Suite Intake preferences and local identities if present. Original files are left untouched. Open Factories Folder to add or remove factory packages independently. Existing factory payloads are not included or altered. See the root FACTORY-SDK.md for the contract. GitHub Release Factory remains deferred. Linux and Windows factory availability depends on the original factory capabilities and installed dependencies.
+Existing Develop Pythoine starter packages remain compatible. First launch imports previously installed factory directories and preferences from the old namespace, as well as Suite Intake preferences and local identities if present. Original files are left untouched. Open Factories Folder and choose Application or User to add or remove factory packages independently. Both are scanned by default, with user-installed IDs taking precedence. Original payloads are not altered. See the root FACTORY-SDK.md for the contract. GitHub Release Factory 0.1.1 and Module ZIP Factory 0.0.1 now expose graphical operations. Linux and Windows factory availability depends on the original factory capabilities and installed dependencies.
 
 ## Storage
 
@@ -20,7 +20,7 @@ Linux XDG config/data/state/cache: `brunonlinespace/brunonlinespace/` below the 
 
 ## AppImage identity
 
-The source manifest now supplies `desktop_id: io.github.brunonlinespace.brunonlinespace` with corresponding desktop and AppStream metadata. Factory 9 also requires a factory-owned profile for the new component ID, which must be issued independently. There is no legacy builder or profile injection. See VALIDATION.md.
+The source component manifest supplies `desktop_id: io.github.brunonlinespace.brunonlinespace` with corresponding desktop and AppStream metadata. The embedded Universal AppImage Factory 10 contains the brunonlinespace profile. The factory is discovered directly from the application folder unless overridden by a user-installed copy or disabled in Configuration. The mandatory `--version` application-side check is supported. The source checksum manifest is located at `brunonlinespace/SOURCE_MANIFEST.sha256`, with paths relative to the repository root so all repository files remain covered. Factory 10 supports this location and root-relative paths. Verify from the repository root with `sha256sum -c brunonlinespace/SOURCE_MANIFEST.sha256` or run `python3 brunonlinespace/qa/check_release.py` for the independent complete-inventory and immutable-content gate. Full AppImage build acceptance remains outstanding. No legacy builder or profile injection. See VALIDATION.md.
 
 ## Scope
 
@@ -28,8 +28,16 @@ This is the first standalone Intake/rebrand candidate, not an integrated Suite e
 
 ## Protected repository artwork
 
-The root `linspectacles/` and `suite-pythoine/` directories contain the 59 original repository PNG assets supplied for 0.1.1. They are not runtime resources. Their exact file and directory inventory and individual SHA-256 digests are pinned in the release gate, independently of `SOURCE_MANIFEST.sha256`. Do not modify, rename, optimise or regenerate these assets without explicit authorisation.
+The root `suite-pythoine/` directory retains all 14 original PNG assets and its original screenshot subdirectories. The root `linspectacles/` screenshot collection (45 PNG files) was removed by explicit user instruction in 0.1.9. The remaining inventory and hashes are independently pinned; the release gate rejects reintroduction of the removed directory.
 
 ## Repository factories
 
-The root `factories/` directory contains five independent factory packages with original payload ZIPs. It is not the live factory store; copy desired package directories into the existing Factories Folder. Flatpak Factory 1 and GitHub publication are deferred in the GUI. See `../factories/README.md`.
+The root `factories/` directory contains nine independent factory packages with versioned payload ZIPs. It is now a live discovery location. Portable Python reads the source-root folder; a frozen EXE reads the folder beside the executable, and an AppImage reads the folder beside the outer AppImage file (not its temporary mount). Packaged builds may need that external folder supplied separately. No factory packages are copied automatically. Configure… offers both folders (user takes precedence), application only, or user only. Duplicate IDs appear once; an invalid preferred package blocks fallback until corrected or removed. No XDG factory directory is created merely for scanning. Preferences, logs and caches remain in their existing per-user locations. Outputs and mapped build caches must not overlap either factory store. Flatpak Factory 6 (building on Factory 5) is operational through its external adapter on Linux; GitHub release preview and plan-bound publication are available through the new adapter; live remote acceptance remains pending. Native Flatpak and live Qt acceptance are pending. See `../factories/README.md`.
+
+## Flatpak repositories
+
+Factory 5 introduced repository staging and local promotion. Review the generated plan before entering its exact SHA-256 and deployment directory in the promotion operation. Explicit per-run partial consent is required where applicable. No remote uploads, native build/repository acceptance remains pending. See the factory payload README.
+
+## Module ZIP and GitHub operations
+
+The included `factories/linspectacles-module-zip-factory/` and `factories/linspectacles-github-release-factory/` directories are now discovered directly. The included Hub & Goodies RPM factory (0.0.1), experimental AppImage factory (10X-02) and experimental EXE factory (8X-02) are likewise discoverable directly; the X factories are separate from production. Additional independently issued packages can be placed in either factory folder. The module factory uses an extracted Hub source with populated `modules/` and provides Inspect Modules, Build All Module ZIPs and Build One Module ZIP. Inspect lists the folder and ID to use for single-module selection. Existing files are not overwritten. GitHub requires authenticated `gh`; Preview GitHub Releases writes a read-only plan and SHA-256 to a fresh output directory. Review that plan, then select Publish Reviewed GitHub Releases, select the plan, enter its digest and explicitly authorise remote submission. The bridge scans again and rejects changed plans before writes; blocked rows require fresh partial consent. Release journal is saved outside the temporary workspace. Cancellation cannot undo a remote change; check remote state before retrying. No credentials are stored by these adapters. Both use the existing operation form, review wizard and visible log, not a separate GUI toolkit.

@@ -7,17 +7,47 @@ def base(var, default):
     return p if p.is_absolute() else Path(default)
 
 
+FACTORY_MODES = {'both': 'Application + user folders (user takes precedence)',
+                 'application': 'Application folder only',
+                 'user': 'User folder only'}
+
+
+def application_factory_root():
+    """Use the real launch distribution, never the temporary frozen extraction directory."""
+    if getattr(sys, 'frozen', False):
+        image = Path(os.environ.get('APPIMAGE', ''))
+        if sys.platform != 'win32' and image.is_absolute() and image.is_file():
+            return image.resolve().parent / 'factories'
+        return Path(sys.executable).resolve().parent / 'factories'
+    return Path(__file__).resolve().parents[1] / 'factories'
+
+
+def factory_stores(roots, mode='both'):
+    """Ordered by priority; discovery never creates directories."""
+    stores = []
+    if mode in ('both', 'user') and 'data' in roots:
+        stores.append(Path(roots['data']) / 'factories')
+    if mode in ('both', 'application') and 'application_factories' in roots:
+        stores.append(Path(roots['application_factories']))
+    # Same physical folder should not be visited twice.
+    result = []
+    for path in stores:
+        if path.absolute() not in [p.absolute() for p in result]:
+            result.append(path)
+    return result
+
+
 def locations():
     home = Path.home()
     if sys.platform == 'win32':
         local = base('LOCALAPPDATA', home / 'AppData/Local')
         config = base('APPDATA', home / 'AppData/Roaming')
         namespace = 'brunonlinespace/brunonlinespace'
-        return {'config':config / namespace,'data':local / namespace,'state':local / namespace / 'state','cache':local / namespace / 'cache'}
+        return {'config':config / namespace,'data':local / namespace,'state':local / namespace / 'state','cache':local / namespace / 'cache','application_factories':application_factory_root()}
     else:
         roots = [base('XDG_CONFIG_HOME', home / '.config'), base('XDG_DATA_HOME', home / '.local/share'),
                  base('XDG_STATE_HOME', home / '.local/state'), base('XDG_CACHE_HOME', home / '.cache')]
-    return dict(zip(('config','data','state','cache'), (p / 'brunonlinespace/brunonlinespace' for p in roots)))
+    return dict(zip(('config','data','state','cache'), (p / 'brunonlinespace/brunonlinespace' for p in roots)), application_factories=application_factory_root())
 
 
 class Settings:
@@ -32,7 +62,9 @@ class Settings:
             if self.data.get('theme','system') not in ('system','dark','light'):
                 self.data.pop('theme',None); self.warning='Invalid saved theme; using System.'
             if 'output' in self.data and (not isinstance(self.data['output'],str) or not self.data['output'].strip()):
-                self.data.pop('output'); self.warning='Invalid saved output directory; using default.' 
+                self.data.pop('output'); self.warning='Invalid saved output directory; using default.'
+            if self.data.get('factory_mode','both') not in tuple(FACTORY_MODES):
+                self.data.pop('factory_mode',None); self.warning='Invalid saved factory location mode; using both folders.'
         except FileNotFoundError: pass
         except (OSError, ValueError) as e: self.warning = f'Preferences could not be read: {e}'
 
@@ -49,7 +81,7 @@ class Settings:
         result={}
         for f in op['fields']:
             k=f['id']; v=values.get(k); kind=f['kind']
-            if kind in ('source','zip','file') or any(word in k for word in ('token','password','secret','credential','key')): continue
+            if not f.get('remember',True) or kind in ('source','zip','file') or any(word in k for word in ('token','password','secret','credential','key')): continue
             if kind=='bool' and type(v) is bool: result[k]=v
             elif kind!='bool' and isinstance(v,str) and '\x00' not in v and (kind!='choice' or v in f['choices']): result[k]=v
         return result
@@ -61,7 +93,7 @@ class Settings:
         if not isinstance(group,dict) or group.get('fingerprint')!=factory.fingerprint or not isinstance(group.get('operations'),dict):
             group={'fingerprint':factory.fingerprint,'operations':{}};groups[factory.id]=group
         # Never persist authorisation, environment or source-file selections.
-        group['operations'][op['id']]={f['id']:values[f['id']] for f in op['fields'] if f['id'] in values and f['kind'] not in ('source','zip','file') and not any(word in f['id'] for word in ('token','password','secret','credential','key'))}
+        group['operations'][op['id']]={f['id']:values[f['id']] for f in op['fields'] if f['id'] in values and f.get('remember',True) and f['kind'] not in ('source','zip','file') and not any(word in f['id'] for word in ('token','password','secret','credential','key'))}
         self.save()
 
     def save(self):

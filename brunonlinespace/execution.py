@@ -2,7 +2,8 @@
 import os, tempfile, subprocess, threading, queue, signal, time, codecs
 from pathlib import Path
 from .history import snapshot, changes, record, now
-from .contract import stage, command, availability, relative, validate, execution_environment
+from .contract import stage, command, availability, relative, validate, execution_environment, probe_python
+from .factory_results import read_report
 
 
 def stop_tree(p):
@@ -91,7 +92,7 @@ def run(factory, op, values, roots, cancel, emit, step, reviewed_env=None):
     logdir=roots['state']/'logs'; logdir.mkdir(parents=True,exist_ok=True)
     work=roots['cache']/'workspaces'; work.mkdir(parents=True,exist_ok=True)
     fd,logname=tempfile.mkstemp(prefix=factory.id+'-',suffix='.log',dir=logdir)
-    log=Path(logname); status='Failed'; code=None; active=0; started=now(); output=''; before={}; observed=False; inventory_warning=''; artifacts=[]
+    log=Path(logname); status='Failed'; code=None; active=0; started=now(); output=''; before={}; observed=False; inventory_warning=''; artifacts=[]; factory_report=None; report_warning=''
     with os.fdopen(fd,'w',encoding='utf-8',errors='replace') as stream:
         def write(s): stream.write(s); stream.flush(); emit(s)
         try:
@@ -103,7 +104,8 @@ def run(factory, op, values, roots, cancel, emit, step, reviewed_env=None):
                 if not (root / relative(op['entry'])).is_file(): raise ValueError('Entry point missing')
                 values=validate(op,values)
                 env,mapped=execution_environment(op,values,roots,reviewed_env)
-                args,_=command(op,values,root)
+                probe_python(op,env)
+                args,_=command(op,values,root,env)
                 write('Command arguments: '+repr(args)+'\n'); write('Effective mapped environment: '+repr(mapped)+'\n'); step(1,'done')
                 if cancel.is_set(): raise InterruptedError('Cancelled before launch')
                 active=2; step(2,'running')
@@ -124,7 +126,11 @@ def run(factory, op, values, roots, cancel, emit, step, reviewed_env=None):
             if not inventory_warning: artifacts=changes(before,after)
             else: write('Output inventory incomplete: '+inventory_warning+'; changes not attributed.\n')
             write(f'Observed new/changed output files: {len(artifacts)} (not verified factory artifacts).\n')
+        if observed and output and op.get('result_report'):
+            try: factory_report=read_report(op,output,factory.meta['version'])
+            except (OSError,ValueError,TypeError,RecursionError) as exc:
+                report_warning=str(exc); write('Factory report unavailable: '+report_warning+'\n')
         try:
-            record(roots['state'],log,{'schema':1,'started':started,'finished':now(),'factory':factory.meta['name'],'factory_id':factory.id,'factory_version':factory.meta['version'],'operation':op['label'],'operation_id':op['id'],'status':status,'exit_code':code,'log':str(log),'output':output,'artifacts':artifacts,'inventory_warning':inventory_warning})
+            record(roots['state'],log,{'schema':1,'started':started,'finished':now(),'factory':factory.meta['name'],'factory_id':factory.id,'factory_version':factory.meta['version'],'operation':op['label'],'operation_id':op['id'],'status':status,'exit_code':code,'log':str(log),'output':output,'artifacts':artifacts,'inventory_warning':inventory_warning,'factory_report':factory_report,'report_warning':report_warning})
         except (OSError,ValueError) as e: write(f'WARNING: execution history could not be saved: {e}\n')
     return status,code,str(log)

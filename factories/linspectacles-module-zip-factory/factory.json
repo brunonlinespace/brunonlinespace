@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "id": "linspectacles-module-zip-factory",
+  "name": "LinSpectacles Module ZIP Factory",
+  "version": "0.0.1",
+  "family": "LinSpectacles",
+  "description": "Build individual portable module ZIPs from the authoritative Hub module manifests.",
+  "adapter_version": "1",
+  "payload_sha256": "58c988beef2c59804cf620c673bdde3a3b373d510b9055e9dcf681831cc36719",
+  "payload_root": "linspectacles-module-zip-factory",
+  "operations": [
+    {
+      "id": "inspect",
+      "label": "Inspect Modules",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "module_factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Extracted Hub source directory (contains modules/)",
+          "kind": "directory",
+          "required": true,
+          "remember": false
+        }
+      ],
+      "args": [
+        "inspect",
+        {
+          "field": "source",
+          "flag": "--source"
+        }
+      ],
+      "show_details": true
+    },
+    {
+      "id": "all",
+      "label": "Build All Module ZIPs",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "module_factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Extracted Hub source directory (contains modules/)",
+          "kind": "directory",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        "all",
+        {
+          "field": "source",
+          "flag": "--source"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "show_details": true
+    },
+    {
+      "id": "module",
+      "label": "Build One Module ZIP",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "module_factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Extracted Hub source directory (contains modules/)",
+          "kind": "directory",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "module",
+          "label": "Module folder or ID (from Inspect Modules)",
+          "kind": "text",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        "module",
+        {
+          "field": "source",
+          "flag": "--source"
+        },
+        {
+          "field": "module",
+          "flag": "--module"
+        },
+        {
+          "field": "output",
+          "flag": "--output"
+        }
+      ],
+      "show_details": true
+    }
+  ]
+}
