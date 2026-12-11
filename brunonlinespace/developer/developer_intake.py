@@ -2,12 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
-import json
 import os
 from pathlib import Path, PurePosixPath
-import re
 import shutil
-from tempfile import NamedTemporaryFile
 import zipfile
 
 from PyQt6.QtCore import Qt
@@ -39,36 +36,16 @@ from PyQt6.QtWidgets import (
 )
 
 from .. import APP_NAME, __version__
-from ..catalogue.component_catalog import COMPONENT_PROFILES, ComponentProfile
-from ..install_inspection import inspect_editor_zip
 from ..installer import InstallError, validate_zip
-from ..registry import slugify
 from ..contract import relative as portable_relative
 from ..ui_titles import app_dialog_title
 from ..operation_ui import apply_operation_icon, configure_operation_window, operation_branding_header
 from .developer_intake_vault import DeveloperIntakeSessionVault
-
-
-DEVELOPER_CONFIG_SCHEMA = 1
-LOCAL_CATALOG_SCHEMA = 1
-DEFAULT_SOURCE_RELATIVE = "1 Source"
-DEFAULT_NOTES_RELATIVE = "2 Release Notes"
-DEFAULT_README_FILENAME = "README.md"
-LOCAL_ID_PREFIX = "local:"
-
-
-@dataclass(frozen=True, slots=True)
-class DeveloperIdentity:
-    component_id: str
-    name: str
-    official: bool
-
-
-@dataclass(frozen=True, slots=True)
-class LocalDeveloperComponent:
-    component_id: str
-    name: str
-    identity_hints: tuple[str, ...]
+from .intake_catalog import (
+    DeveloperIntakeConfig, DeveloperComponentCatalog, DeveloperIdentity,
+    LocalDeveloperComponent, DEFAULT_SOURCE_RELATIVE, DEFAULT_NOTES_RELATIVE,
+    DEFAULT_README_FILENAME,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,270 +63,6 @@ class PreparedIntake:
     delete_zip_after_success: bool
     delete_original_after_success: bool
     store_zip_only: bool
-
-
-class DeveloperIntakeConfig:
-    """Separate, deliberately tiny persistence store for Developer Intake.
-
-    This file is intentionally not part of Suite Pythoine's normal ConfigService.
-    Component identities come from Suite's trusted catalogue, while development
-    destinations and layout preferences stay in a separate developer-only file.
-    """
-
-    def __init__(self, path: Path) -> None:
-        self.path = path.expanduser().resolve(strict=False)
-        self.data = self._defaults()
-        self.load()
-
-    @staticmethod
-    def _defaults() -> dict:
-        return {
-            "schema": DEVELOPER_CONFIG_SCHEMA,
-            "enabled": False,
-            "app_roots": {},
-            "source_relative": DEFAULT_SOURCE_RELATIVE,
-            "notes_relative": DEFAULT_NOTES_RELATIVE,
-            "delete_zip_after_success": False,
-            "delete_original_after_success": False,
-            "store_zip_only": False,
-            "readme_filename": DEFAULT_README_FILENAME,
-        }
-
-    def load(self) -> None:
-        defaults = self._defaults()
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8")) if self.path.is_file() else {}
-        except (OSError, ValueError, TypeError):
-            raw = {}
-        if not isinstance(raw, dict) or raw.get("schema", DEVELOPER_CONFIG_SCHEMA) != DEVELOPER_CONFIG_SCHEMA:
-            raw = {}
-        roots = raw.get("app_roots")
-        if not isinstance(roots, dict):
-            roots = {}
-        clean_roots: dict[str, str] = {}
-        for key, value in roots.items():
-            component_id = str(key).strip().casefold()
-            text = str(value).strip() if isinstance(value, str) else ""
-            if component_id and text:
-                clean_roots[component_id] = text
-        # Preserve the remembered development destination across the Gitten
-        # product-identity migration. A deliberately configured new path wins.
-        if "gitten-pad" in clean_roots:
-            clean_roots.setdefault("gitten", clean_roots["gitten-pad"])
-            clean_roots.pop("gitten-pad", None)
-        for old_id in ("linspector-suite", "linspector"):
-            if old_id in clean_roots:
-                clean_roots.setdefault("linspectacles", clean_roots[old_id])
-                clean_roots.pop(old_id, None)
-        # PSTS Pad was a catalogue typo rather than a real application.
-        clean_roots.pop("psts-pad", None)
-        defaults.update({
-            "enabled": bool(raw.get("enabled", False)),
-            "app_roots": clean_roots,
-            "source_relative": str(raw["source_relative"]) if isinstance(raw.get("source_relative"), str) else DEFAULT_SOURCE_RELATIVE,
-            "notes_relative": str(raw["notes_relative"]) if isinstance(raw.get("notes_relative"), str) else DEFAULT_NOTES_RELATIVE,
-            "delete_zip_after_success": bool(raw.get("delete_zip_after_success", False)),
-            "delete_original_after_success": bool(raw.get("delete_original_after_success", False)),
-            "store_zip_only": bool(raw.get("store_zip_only", False)),
-            "readme_filename": str(raw["readme_filename"]) if isinstance(raw.get("readme_filename"), str) else DEFAULT_README_FILENAME,
-        })
-        self.data = defaults
-
-    @property
-    def enabled(self) -> bool:
-        return bool(self.data.get("enabled", False))
-
-    def set_enabled(self, value: bool, *, save: bool = True) -> bool:
-        self.data["enabled"] = bool(value)
-        return self.save() if save else True
-
-    def app_root(self, component_id: str) -> Path | None:
-        roots = self.data.get("app_roots", {})
-        raw = roots.get(str(component_id).casefold()) if isinstance(roots, dict) else None
-        if not isinstance(raw, str) or not raw.strip():
-            return None
-        return Path(raw).expanduser().resolve(strict=False)
-
-    def set_app_root(self, component_id: str, root: Path | None) -> None:
-        roots = self.data.setdefault("app_roots", {})
-        if not isinstance(roots, dict):
-            roots = {}
-            self.data["app_roots"] = roots
-        key = str(component_id).strip().casefold()
-        if root is None:
-            roots.pop(key, None)
-        else:
-            roots[key] = str(root.expanduser().resolve(strict=False))
-
-    def save(self) -> bool:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary: Path | None = None
-        try:
-            payload = dict(self.data)
-            payload["schema"] = DEVELOPER_CONFIG_SCHEMA
-            with NamedTemporaryFile("w", encoding="utf-8", dir=self.path.parent, prefix=f".{self.path.name}.", suffix=".tmp", delete=False) as handle:
-                json.dump(payload, handle, indent=2, sort_keys=True)
-                handle.write("\n")
-                temporary = Path(handle.name)
-            temporary.replace(self.path)
-            return True
-        except OSError:
-            return False
-        finally:
-            if temporary is not None and temporary.exists():
-                try:
-                    temporary.unlink()
-                except OSError:
-                    pass
-
-
-class DeveloperComponentCatalog:
-    """Developer-only local identities.
-
-    Local entries can help Developer Intake recognise experiments without a Suite
-    rebuild. They are never merged into COMPONENT_PROFILES and therefore cannot
-    participate in normal installation, routing, desktop integration, or Store
-    behaviour. Official IDs/names/aliases are reserved and cannot be shadowed.
-    """
-
-    def __init__(self, path: Path) -> None:
-        self.path = path.expanduser().resolve(strict=False)
-        self.components: list[LocalDeveloperComponent] = []
-        self.load()
-
-    @staticmethod
-    def _official_aliases() -> set[str]:
-        aliases: set[str] = set()
-        for profile in COMPONENT_PROFILES.values():
-            values = (profile.component_id, profile.name, *profile.identity_hints, *profile.appimage_prefixes)
-            aliases.update(slugify(value) for value in values if value)
-        return {value for value in aliases if value}
-
-    @classmethod
-    def validate_component(cls, component: LocalDeveloperComponent, *, existing: list[LocalDeveloperComponent] | None = None) -> None:
-        cid = component.component_id.strip().casefold()
-        if not cid.startswith(LOCAL_ID_PREFIX) or not re.fullmatch(r"local:[a-z0-9][a-z0-9-]*", cid):
-            raise ValueError("Local component IDs must use the form local:my-component.")
-        if not component.name.strip():
-            raise ValueError("Local component name cannot be empty.")
-        official_ids = set(COMPONENT_PROFILES)
-        local_slug = cid[len(LOCAL_ID_PREFIX):]
-        if local_slug in official_ids:
-            raise ValueError("That ID is reserved by Suite Pythoine's trusted component catalogue.")
-        official_aliases = cls._official_aliases()
-        own_aliases = {slugify(component.name), slugify(local_slug)}
-        own_aliases.update(slugify(value) for value in component.identity_hints if value)
-        own_aliases.discard("")
-        for value in own_aliases:
-            if value in official_aliases or any(value.startswith(alias + "-") for alias in official_aliases):
-                raise ValueError("This local identity could masquerade as an official Suite component. Choose a distinct name/recognition hint.")
-        for other in existing or []:
-            if other.component_id.casefold() == cid:
-                continue
-            other_aliases = {slugify(other.name), slugify(other.component_id[len(LOCAL_ID_PREFIX):])}
-            other_aliases.update(slugify(value) for value in other.identity_hints)
-            if own_aliases & other_aliases:
-                raise ValueError(f"Recognition hints overlap another local component: {other.name}.")
-
-    def load(self) -> None:
-        self.components = []
-        if not self.path.is_file():
-            return
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, TypeError):
-            return
-        if not isinstance(raw, dict) or raw.get("schema") != LOCAL_CATALOG_SCHEMA or raw.get("scope") != "developer-only":
-            return
-        entries = raw.get("components")
-        if not isinstance(entries, list):
-            return
-        accepted: list[LocalDeveloperComponent] = []
-        for item in entries:
-            if not isinstance(item, dict):
-                continue
-            component = LocalDeveloperComponent(
-                component_id=str(item.get("id") or "").strip().casefold(),
-                name=str(item.get("name") or "").strip(),
-                identity_hints=tuple(str(value).strip() for value in item.get("identity_hints", []) if str(value).strip()),
-            )
-            try:
-                self.validate_component(component, existing=accepted)
-            except ValueError:
-                continue
-            accepted.append(component)
-        self.components = accepted
-
-    def save_components(self, components: list[LocalDeveloperComponent]) -> None:
-        clean: list[LocalDeveloperComponent] = []
-        seen: set[str] = set()
-        for component in components:
-            cid = component.component_id.strip().casefold()
-            if cid in seen:
-                raise ValueError(f"Duplicate local component ID: {cid}")
-            normalized = LocalDeveloperComponent(cid, component.name.strip(), tuple(dict.fromkeys(h.strip() for h in component.identity_hints if h.strip())))
-            self.validate_component(normalized, existing=clean)
-            clean.append(normalized)
-            seen.add(cid)
-        payload = {
-            "schema": LOCAL_CATALOG_SCHEMA,
-            "scope": "developer-only",
-            "components": [
-                {"id": item.component_id, "name": item.name, "identity_hints": list(item.identity_hints)}
-                for item in clean
-            ],
-        }
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary: Path | None = None
-        try:
-            with NamedTemporaryFile("w", encoding="utf-8", dir=self.path.parent, prefix=f".{self.path.name}.", suffix=".tmp", delete=False) as handle:
-                json.dump(payload, handle, indent=2, sort_keys=True)
-                handle.write("\n")
-                temporary = Path(handle.name)
-            temporary.replace(self.path)
-            self.components = clean
-        finally:
-            if temporary is not None and temporary.exists():
-                try:
-                    temporary.unlink()
-                except OSError:
-                    pass
-
-    def identity_for_zip(self, zip_path: Path) -> DeveloperIdentity | None:
-        stem_slug = slugify(zip_path.stem)
-        try:
-            with zipfile.ZipFile(zip_path) as archive:
-                member_hints = set()
-                for info in archive.infolist()[:2000]:
-                    pure = PurePosixPath(info.filename.replace("\\", "/"))
-                    if pure.parts:
-                        member_hints.add(slugify(pure.parts[0]))
-                        if len(pure.parts) > 1:
-                            member_hints.add(slugify(pure.parts[1]))
-        except (OSError, zipfile.BadZipFile):
-            return None
-        hints = {stem_slug, *member_hints}
-        matches: list[tuple[int, LocalDeveloperComponent]] = []
-        for component in self.components:
-            aliases = {slugify(component.name), slugify(component.component_id[len(LOCAL_ID_PREFIX):])}
-            aliases.update(slugify(value) for value in component.identity_hints)
-            aliases.discard("")
-            score = 0
-            for alias in aliases:
-                for hint in hints:
-                    if hint == alias:
-                        score = max(score, 1000 + len(alias))
-                    elif hint.startswith(alias + "-"):
-                        score = max(score, 500 + len(alias))
-            if score:
-                matches.append((score, component))
-        if not matches:
-            return None
-        matches.sort(key=lambda item: (item[0], item[1].name.casefold()), reverse=True)
-        best = matches[0]
-        if len(matches) > 1 and matches[1][0] == best[0]:
-            return None
-        return DeveloperIdentity(best[1].component_id, best[1].name, False)
 
 
 def safe_relative_path(value: str, *, label: str) -> Path:
@@ -430,20 +143,17 @@ class LocalComponentEditDialog(QDialog):
         self.setWindowTitle(app_dialog_title("Local Developer Component"))
         self.setMinimumWidth(500)
         layout = QVBoxLayout(self)
-        note = QLabel("Local components are Developer Intake identities only. They can never replace official Suite components or participate in normal install/routing.")
+        note = QLabel("Register the exact ID from a Pythoine or LinSpectacles source manifest. This registration is for development only; it does not grant installation authority.")
         note.setWordWrap(True)
         layout.addWidget(note)
         form = QFormLayout()
         self.name_edit = QLineEdit(component.name if component else "")
         self.id_edit = QLineEdit(component.component_id if component else "")
-        self.id_edit.setPlaceholderText("local:my-component")
+        self.id_edit.setPlaceholderText("Exact application manifest ID")
         if component is not None:
             self.id_edit.setReadOnly(True)
-        self.hints_edit = QLineEdit(", ".join(component.identity_hints) if component else "")
-        self.hints_edit.setPlaceholderText("My Component, my-component")
         form.addRow("Name:", self.name_edit)
-        form.addRow("Local ID:", self.id_edit)
-        form.addRow("ZIP recognition hints:", self.hints_edit)
+        form.addRow("Application ID:", self.id_edit)
         layout.addLayout(form)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -452,11 +162,8 @@ class LocalComponentEditDialog(QDialog):
 
     def value(self) -> LocalDeveloperComponent:
         name = self.name_edit.text().strip()
-        cid = self.id_edit.text().strip().casefold()
-        if not cid and name:
-            cid = LOCAL_ID_PREFIX + slugify(name)
-        hints = tuple(dict.fromkeys(item.strip() for item in self.hints_edit.text().replace(";", ",").split(",") if item.strip()))
-        return LocalDeveloperComponent(cid, name, hints)
+        cid = self.id_edit.text().strip()
+        return LocalDeveloperComponent(cid, name)
 
 
 class DeveloperSettingsDialog(QDialog):
@@ -465,6 +172,7 @@ class DeveloperSettingsDialog(QDialog):
         self.config = config
         self.local_catalog = local_catalog
         self.local_components = list(local_catalog.components)
+        self._initial_ids = {item.component_id for item in self.local_components}
         self.root_edits: dict[str, QLineEdit] = {}
         self.setWindowTitle(app_dialog_title("Developer Intake Configuration"))
         self.setMinimumSize(780, 600)
@@ -475,7 +183,7 @@ class DeveloperSettingsDialog(QDialog):
 
         roots_page = QWidget()
         roots_layout = QVBoxLayout(roots_page)
-        root_note = QLabel("Saved development roots are managed here only. Empty a field to forget that component's root. Official and local developer identities use the same intake layout but separate per-app destinations.")
+        root_note = QLabel("Saved development roots are managed here only. Empty a field to forget that component's root. Register applications under Local Components.")
         root_note.setWordWrap(True)
         roots_layout.addWidget(root_note)
         self.roots_scroll = QScrollArea()
@@ -486,11 +194,11 @@ class DeveloperSettingsDialog(QDialog):
 
         local_page = QWidget()
         local_layout = QVBoxLayout(local_page)
-        local_note = QLabel("Optional local entries let you recognise a brand-new experiment without rebuilding Suite. They are always prefixed local:, are visibly local, and are never added to the trusted Suite catalogue or OS routing.")
+        local_note = QLabel("Your editable development catalogue. Add or remove applications here without a new release. IDs must match the source manifest exactly. This catalogue is independent of installation eligibility.")
         local_note.setWordWrap(True)
         local_layout.addWidget(local_note)
-        self.local_table = QTableWidget(0, 3)
-        self.local_table.setHorizontalHeaderLabels(["Local ID", "Name", "Recognition hints"])
+        self.local_table = QTableWidget(0, 2)
+        self.local_table.setHorizontalHeaderLabels(["Application ID", "Name"])
         self.local_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.local_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.local_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -520,9 +228,8 @@ class DeveloperSettingsDialog(QDialog):
         layout.addWidget(buttons)
 
     def _all_root_identities(self) -> list[tuple[str, str, bool]]:
-        official = [(profile.component_id, profile.name, True) for profile in COMPONENT_PROFILES.values()]
         local = [(item.component_id, item.name, False) for item in self.local_components]
-        return sorted([*official, *local], key=lambda item: (item[1].casefold(), item[0]))
+        return sorted(local, key=lambda item: (item[1].casefold(), item[0]))
 
     def _rebuild_roots(self) -> None:
         old_values = {cid: edit.text().strip() for cid, edit in self.root_edits.items()}
@@ -557,7 +264,7 @@ class DeveloperSettingsDialog(QDialog):
         for component in sorted(self.local_components, key=lambda item: item.name.casefold()):
             row = self.local_table.rowCount()
             self.local_table.insertRow(row)
-            values = (component.component_id, component.name, ", ".join(component.identity_hints))
+            values = (component.component_id, component.name)
             for column, value in enumerate(values):
                 self.local_table.setItem(row, column, QTableWidgetItem(value))
             self.local_table.item(row, 0).setData(Qt.ItemDataRole.UserRole, component.component_id)
@@ -624,11 +331,11 @@ class DeveloperSettingsDialog(QDialog):
     def apply(self) -> None:
         self.local_catalog.save_components(self.local_components)
         # A removed local entry should not leave an invisible destination behind.
-        valid_ids = set(COMPONENT_PROFILES) | {item.component_id for item in self.local_components}
+        valid_ids = {item.component_id for item in self.local_components}
         roots = self.config.data.setdefault("app_roots", {})
         if isinstance(roots, dict):
             for cid in list(roots):
-                if cid.startswith(LOCAL_ID_PREFIX) and cid not in valid_ids:
+                if cid in self._initial_ids and cid not in valid_ids:
                     roots.pop(cid, None)
         for cid, edit in self.root_edits.items():
             text = edit.text().strip()
@@ -861,17 +568,7 @@ class DeveloperIntakeDialog(QDialog):
             self.load_zip(Path(selected))
 
     def _identity_for_zip(self, path: Path) -> DeveloperIdentity:
-        try:
-            inspection = inspect_editor_zip(path)
-            return DeveloperIdentity(inspection.editor_id, inspection.name, True)
-        except (InstallError, OSError):
-            local = self.local_catalog.identity_for_zip(path)
-            if local is not None:
-                return local
-            raise InstallError(
-                "Developer Intake does not recognise this ZIP. Add the experiment under Configure… → Local Components, "
-                "or add it to Suite Pythoine's trusted catalogue before using the normal installer."
-            )
+        return self.local_catalog.identity_for_zip(path)
 
     def _planned_intake(
         self, path: Path, identity: DeveloperIdentity, root: Path,
@@ -1004,6 +701,10 @@ class DeveloperIntakeDialog(QDialog):
         self.session_vault.cleanup()
 
     def _configure(self) -> None:
+        self.local_catalog.load()
+        if self.local_catalog.error:
+            QMessageBox.critical(self, app_dialog_title("Developer Configuration Error"), self.local_catalog.error)
+            return
         dialog = DeveloperSettingsDialog(self, self.config, self.local_catalog)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return

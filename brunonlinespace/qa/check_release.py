@@ -3,8 +3,8 @@
 from pathlib import Path
 import hashlib,json,stat,sys,xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
-# 0.2.2: authorised Suite Pythoine GitHub URL correction only.
-EXPECTED='ca3a46a581b478a5cd1a736397b57eaa9082dc15d4894ae910d959db8f78defc'
+# 0.2.7: authorised Suite Pythoine GitHub URL correction only.
+EXPECTED='eab9c79a5728cb2afb985c8b217b5357994d37550770f9157e9f4b25810733bc'
 LOGO_EXPECTED='f2c860071a835e41700271bf00ac166442d106e1da8ed5702f5d5b05dc0a896c'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -45,9 +45,9 @@ FACTORY_FILES = {'factories/linspectacles-module-zip-factory/payload.zip': '58c9
  'factories/pythoine-flatpak-factory/README.md': '872371a39679dbfb89ed0d95e34634f154b5d138d672b91834b9b9c340e06c6d',
  'factories/pythoine-flatpak-factory/factory.json': '87c0cf5a22231f2bfc94b12d8bae103120666738e97eec49ae421bda667abf29',
  'factories/pythoine-flatpak-factory/payload.zip': 'f32ab929fabc43a956ff0aa2361745623b77d8001a8c030e13a7c74fdbc1f05d',
- 'factories/pythoine-appimage-factory-10x/README.md': '40f4de2d28547d2fbe8c82844195a73337d68d117a27a79041b49d876c96c34e',
- 'factories/pythoine-appimage-factory-10x/factory.json': 'f61b577fb324febaf9654d0c3ba569874ace456bb1b8e9ca1a021d83332d9eae',
- 'factories/pythoine-appimage-factory-10x/payload.zip': '628c971753487b7038bf894128d1b636e9264b603be02ec1a62eebc39839a5b2',
+ 'factories/pythoine-appimage-factory-10x/README.md': '88746d2b4f1a2c97681ab95215144575650e07e6e6051dde6831c4d21713c66f',
+ 'factories/pythoine-appimage-factory-10x/factory.json': '0ecb8e043aa80f5546932c894329f1e0af78445fae5cd00e23520846caafc634',
+ 'factories/pythoine-appimage-factory-10x/payload.zip': '25836deefe362754816b8c503281784f90f8fd25d732fb9006ed5e17a09b70df',
  'factories/pythoine-exe-factory-8x/README.md': 'b77d8ccfba872e5724623b108ac5e30ff0318812b63b340e7720ee8edcf668ac',
  'factories/pythoine-exe-factory-8x/factory.json': 'f46b4e3ca3b8fd88faff84cdc430c175d63778ed0dc24f531595a138ba05a01c',
  'factories/pythoine-exe-factory-8x/payload.zip': '15afa52998fd137bdbfe083245c0a36300c6349ab6249650b3ab42c1579123c2',
@@ -55,7 +55,7 @@ FACTORY_FILES = {'factories/linspectacles-module-zip-factory/payload.zip': '58c9
  'factories/linspectacles-hub-goodies-rpm-factory/factory.json': '4438cb6eb068e787fe6c4987b13c672d3f362a00d9954c0390e50b6f13b84cbc',
  'factories/linspectacles-hub-goodies-rpm-factory/payload.zip': 'f1820d1c44450c448ae07f20b26756380254405846aadd8ba689cbd6c91e84cc'}
 FACTORY_FILES.update({'factories/linspectacles-readme-checker-factory/README.md': 'e6ea1d61f27fb5d2b4e96140df1f18a7b5626e7ae047412f5f2b19a4cd5c5f74', 'factories/linspectacles-readme-checker-factory/factory.json': '605ea389a4f70125e480cee000093f055b0548cd09fbd195e8cb224b5b45558b', 'factories/linspectacles-readme-checker-factory/payload.zip': '54592b03ad94000617f8f3fcc1f8e466cab79d82d501c2a7aead7282192434c0'})
-FACTORY_FILES['factories/README.md'] = 'a7d587ed9eb41314d0dcd39537368e5aba278fdced48a2f7e9bd611a1a90f3ca'
+FACTORY_FILES['factories/README.md'] = '09c67d75f2422aeb7ba28c7ba706841facdcd9a0eb1da550fcdbf791783d5afe'
 FACTORY_DIRS = ('factories',
  'factories/linspectacles-module-zip-factory',
  'factories/linspectacles-github-release-factory',
@@ -109,8 +109,10 @@ def check():
     assert sha(ROOT/'README.md')==EXPECTED,'Root profile README changed; release refused'
     assert sha(ROOT/'brunonlinespace/assets/brunonlinespace.png')==LOGO_EXPECTED,'Canonical logo changed'
     check_repository_assets()
+    for rel in ('brunonlinespace/components.json', 'brunonlinespace/catalogue'):
+        assert not (ROOT/rel).exists() and not (ROOT/rel).is_symlink(), f'Bundled Intake catalogue prohibited: {rel}'
     check_factory_collection()
-    d=json.loads((ROOT/'suite-pythoine-component.json').read_text());assert d['id']=='brunonlinespace' and d['version']=='0.2.3'
+    d=json.loads((ROOT/'suite-pythoine-component.json').read_text());assert d['id']=='brunonlinespace' and d['version']=='0.2.8'
     assert d['desktop_id']=='io.github.brunonlinespace.brunonlinespace' and (ROOT/d['icon']).is_file()
     assets=ROOT/'brunonlinespace/assets';assert (assets/(d['desktop_id']+'.desktop')).is_file()
     assert ET.parse(assets/(d['desktop_id']+'.metainfo.xml')).getroot().findtext('id')==d['desktop_id']

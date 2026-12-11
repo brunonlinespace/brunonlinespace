@@ -107,7 +107,7 @@ class ExecutionWizard(QWizard):
         layout.addWidget(operation_branding_header(factory.meta['name'],f"Factory {factory.meta['version']} • Adapter {factory.meta['adapter_version']}",icon_path=ICON))
         self.reviewed_env,env=execution_environment(op,values,roots); cmd,_=command(op,values,Path('<staged-payload>'),self.reviewed_env)
         summary=QPlainTextEdit(); summary.setReadOnly(True); summary.setPlainText('Command arguments (staged path resolved at execution):\n'+json.dumps(cmd,indent=2,ensure_ascii=False)+'\n\nEffective mapped environment (including inherited values):\n'+json.dumps(env,indent=2)+'\n\nFactory folder:\n'+str(factory.folder)+'\n\nOriginal payload SHA-256:\n'+factory.meta['payload_sha256']); layout.addWidget(summary,1)
-        layout.addWidget(plain('Factories run with your user privileges. Only proceed with a factory package you trust. Existing environment variables are inherited (including credentials); mapped factory settings are shown above. A blank or unchecked setting inherits an existing value. Outputs may be written or replaced by the factory.'))
+        layout.addWidget(plain('Factories run with your user privileges. Only proceed with a factory package you trust. Host environment variables are inherited (including credentials); frozen Linux launches remove bundled search paths from external factory processes. Mapped factory settings are shown above. A blank or unchecked setting inherits an existing value. Outputs may be written or replaced by the factory.'))
         self.trust=QCheckBox('I trust this factory and authorise this operation'); review.registerField('trust*',self.trust); layout.addWidget(self.trust)
         if op.get('confirmation'):
             confirm=QCheckBox(op['confirmation']+' — explicitly authorise remote submission'); review.registerField('submission*',confirm); layout.addWidget(confirm)
@@ -255,7 +255,7 @@ class Operation(QDialog):
 class Launcher(QDialog):
     def __init__(self,roots,settings):
         super().__init__(); self.roots=roots; self.settings=settings; self.factories={}; self.errors=[]; self.shadowed=[]
-        self.intake_config=DeveloperIntakeConfig(roots['config']/'developer-intake.json'); self.intake_catalog=DeveloperComponentCatalog(roots['config']/'developer-components.json')
+        self.intake_config=DeveloperIntakeConfig(roots['config']/'developer-intake.json'); self.intake_catalog=DeveloperComponentCatalog(roots['config']/'developer-components.json', self.intake_config)
         self.setAcceptDrops(True)
         self.setWindowTitle(TITLE); self.resize(430,590); self.setMinimumSize(340,370); self.setWindowIcon(QIcon(str(ICON)))
         layout=QVBoxLayout(self); layout.setContentsMargins(14,14,14,14); layout.setSpacing(9); title=QLabel('Factories'); font=title.font(); font.setBold(True); font.setPointSize(max(font.pointSize()+2,11));title.setFont(font);layout.addWidget(button("Developer Intake…",self.open_intake)); layout.addWidget(title)

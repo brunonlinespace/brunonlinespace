@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import json
 from pathlib import Path, PurePosixPath
 import re
 import struct
@@ -9,13 +8,12 @@ import zipfile
 
 from .installer import (
     InstallError,
-    archive_editor_root_parts,
     archive_expanded_bytes,
-    archive_source_folder_name,
     sha256_file,
     validate_zip,
 )
-from .registry import MANIFEST_NAMES, builtin_profiles, normalize_extension, slugify
+from .registry import normalize_extension, slugify
+from .source_identity import identify_source
 from .versioning import parse_version_text, refine_version, version_from_artifact_name
 
 MAX_METADATA_TEXT = 512 * 1024
@@ -65,51 +63,6 @@ def _read_small_text(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int
         return archive.read(info).decode("utf-8", errors="replace")
     except (OSError, KeyError, RuntimeError):
         return ""
-
-
-def _manifest_from_archive(
-    archive: zipfile.ZipFile,
-    members: list[zipfile.ZipInfo],
-    root_parts: tuple[str, ...],
-) -> dict:
-    for manifest_name in MANIFEST_NAMES:
-        for info in members:
-            relative = _relative_name(info, root_parts)
-            if relative is None or relative.as_posix().casefold() != manifest_name.casefold():
-                continue
-            if info.file_size > MAX_MANIFEST_BYTES:
-                return {}
-            try:
-                data = json.loads(archive.read(info).decode("utf-8"))
-            except (OSError, UnicodeDecodeError, ValueError, TypeError):
-                return {}
-            return data if isinstance(data, dict) else {}
-    return {}
-
-
-def _profile_for_archive(source_folder_name: str, manifest: dict, members: list[zipfile.ZipInfo], root_parts: tuple[str, ...]) -> tuple[str, dict]:
-    requested = str(manifest.get("id", "")).strip().lower()
-    name_hints = [source_folder_name, requested, str(manifest.get("name", ""))]
-    child_dirs: set[str] = set()
-    for info in members:
-        relative = _relative_name(info, root_parts)
-        if relative is not None and len(relative.parts) >= 2:
-            child_dirs.add(relative.parts[0])
-    name_hints.extend(sorted(child_dirs))
-    normalized_hints = {slugify(value) for value in name_hints if value}
-
-    for editor_id, profile in builtin_profiles().items():
-        aliases = {slugify(alias) for alias in profile["aliases"]}
-        aliases.add(slugify(profile["name"]))
-        if requested == editor_id or normalized_hints & aliases:
-            return editor_id, profile
-        if any(any(hint.startswith(alias + "-") for alias in aliases) for hint in normalized_hints):
-            return editor_id, profile
-
-    raise InstallError(
-        f"Suite Pythoine does not recognize {manifest.get('name') or source_folder_name!s} as a trusted application. "
-        "Install an application listed in Suite's trusted catalogue."
-    )
 
 
 def _builder_score(relative: PurePosixPath, text: str) -> int:
@@ -372,30 +325,27 @@ def inspect_editor_zip(zip_path: Path, *, python_executable: str | None = None) 
     del python_executable  # Kept for API compatibility; inspection is non-executing.
     zip_path = zip_path.expanduser().resolve(strict=False)
     members = validate_zip(zip_path)
-    root_parts = archive_editor_root_parts(members)
-    source_folder_name = archive_source_folder_name(zip_path, members)
+    identity = identify_source(zip_path)
+    root_parts = identity.root_parts
+    source_folder_name = root_parts[-1] if root_parts else zip_path.stem
 
     try:
         archive = zipfile.ZipFile(zip_path)
     except (OSError, zipfile.BadZipFile) as exc:
         raise InstallError(f"Invalid ZIP archive: {exc}") from exc
     with archive:
-        manifest = _manifest_from_archive(archive, members, root_parts)
-        editor_id, profile = _profile_for_archive(source_folder_name, manifest, members, root_parts)
-        component_kind = str(profile.get("component_kind") or "editor")
-        # Preserve a trusted package's declared product-name spelling/casing.
-        # The catalogue still owns identity, kind, capabilities and routing; it
-        # must not rewrite a display label from technical ID/profile casing.
-        declared_name = str(manifest.get("name") or "").strip()
-        name = declared_name or str(profile.get("name") or source_folder_name)
-        publisher_id = str(profile.get("publisher_id") or "").strip()
-        ext_source = profile.get("extensions", ())
+        manifest = identity.manifest
+        editor_id = identity.component_id
+        component_kind = str(manifest.get("component_kind") or manifest.get("family") or ("applet" if identity.family == "LinSpectacles" else "editor"))
+        name = identity.name
+        publisher_id = str(manifest.get("publisher_id") or manifest.get("publisher") or "").strip()
+        ext_source = manifest.get("extensions", ())
         if isinstance(ext_source, str):
             ext_source = [item for item in re.split(r"[,;\s]+", ext_source) if item]
         if not isinstance(ext_source, (list, tuple)):
             ext_source = ()
         extensions = tuple(dict.fromkeys(filter(None, (normalize_extension(str(item)) for item in ext_source))))
-        description = str(profile.get("description") or manifest.get("description") or "")
+        description = str(manifest.get("description") or "")
         builder_relative, builder_version = _find_builder(archive, members, root_parts)
         version = _find_source_version(archive, members, root_parts, manifest, builder_version, source_folder_name)
         icon_bytes, icon_suffix, icon_relative = _find_icon_bytes(

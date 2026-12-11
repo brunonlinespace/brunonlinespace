@@ -1,7 +1,65 @@
-# brunonlinespace 0.2.3 — README Checker factory integration
+# brunonlinespace 0.2.8 — Experimental factory collection refresh
 
-Baseline: issued brunonlinespace 0.2.2 source ZIP, SHA-256 `4444e694ce0ff0d0c39043cd87b995f044576ab9294ac72a6d84adbd6bddaeaf`, verified against its sidecar and independent release gate.
+Exact parent: 0.2.7, SHA-256 `66018f87ad0f4c31b8b06b7d6e021bb9dc04dc0611dab60279f7609a0f48040b`, verified against its sidecar and release gate. Replaced only `factories/pythoine-appimage-factory-10x/` with the independently issued 10X-05 adapter (archive SHA-256 `73c06fa94c945426b0c91274186ad8055e9d29cb099bff0f1b547a56ca658507`). Its payload exactly matches the standalone 10X-05 ZIP (`25836deefe362754816b8c503281784f90f8fd25d732fb9006ed5e17a09b70df`). The already-current 8X-02 adapter was independently compared with its issued adapter and standalone ZIP. All nine other packages are unchanged. Canonical AppImage 10, EXE 8 and Flatpak 6 are retained, with no changes to their profiles, engines or metadata. Only the factory collection, release identity, relevant documentation, independent pins and source manifest are revised. The root README, application runtime (except version constant), logo, Intake and screenshot-free policy are unchanged.
 
-Scope: bundle the tenth factory, LinSpectacles README Checker Factory 1.1, using the existing declarative GUI contract. No changes to host runtime except release identity. Existing nine factory packages, root profile README, logo, Developer Intake and theme engine are preserved. Both historical screenshot trees remain absent. The new checker uses the full retrieved source text; original raw bytes were unavailable, so a byte-for-byte comparison against the original upload cannot be asserted. The extracted text is saved with a terminal LF; no audit algorithm edits were made. A separate bridge exposes a report directory, unique report filenames, input-tree protection, UTF-8 log output and original exit codes. No network or writes to the inspected applet archives or catalogue. The existing host treats nonzero audit exits as Failed; individual outcomes are printed in the log. Live Qt acceptance requires PyQt6 on the user's machine.
+The old bundled 10X-02 is superseded in place, not shipped alongside 10X-05. Existing user-store copies are not modified and may take precedence. Use Application folder only or update the user copy. The frozen application still uses an external factories folder beside the executable; this release does not change deployment. The existing Factory 10 obsolete catalogue mapping remains unresolved; use 10X-05 for current brunonlinespace builds. Native Windows, GTK/mixed and cross-distribution qualification remain outstanding.
 
-New automated checks: real host subprocess execution for exact and release-only matches; failed README checks and saved reports; repeated reports without overwrites; recursive and immediate batch scans; malformed version error; input output-tree protection; and argument mapping. Tests use synthetic applet ZIPs and authoritative README fixtures, not the live GitHub catalogue. Original source and catalogue digests are checked. No applet code is executed.
+## Previous release validation (historical, 0.2.7)
+
+# brunonlinespace 0.2.7 - Public profile README organisation link correction
+
+Exact parent: 0.2.6, SHA-256 `8b62e75dee6b3bd64a0a6eed7b8ed7dce7e2ace6b7cd0189e0e4288ac62f2616`, verified against its sidecar and release gate. The sole requested change is the root README Suite Pythoine link from `https://github.com/pythoine/suite` to `https://github.com/pythoine`. All other root README bytes are preserved. Only release identity, README lock, release documentation and source manifest change in addition. All ten bundled factories remain byte-identical to the parent. Native builds and GUI acceptance are not claimed. The separately issued 10X-05 adapter remains the recommended proven build path; bundled 10X-02 and the existing Factory 10 profile limitation remain unchanged.
+
+## Previous release validation (historical, 0.2.6)
+
+# brunonlinespace 0.2.6 - Public profile README link correction
+
+Exact parent: 0.2.5, SHA-256 `3160d2fe78f5036e4c48ba1eec182da566745f0ff46f388eceef7a1873466894`, verified against its sidecar and release gate. The sole requested change is the root README Suite Pythoine link to `https://github.com/pythoine/suite`. Version identity, the README lock, this record and the source manifest are synchronized. No application behaviour or factory changes. All ten bundled factories remain identical to 0.2.5, including the 10X-02 adapter; use the separately issued 10X-05 adapter for the proven X-series build path. The known production Factory 10 obsolete catalogue mapping remains outside this release's scope. Native builds and GUI acceptance are not claimed for 0.2.6.
+
+## Previous release validation (historical, 0.2.5)
+
+# brunonlinespace 0.2.5 — User-managed Developer Intake catalogue
+
+Source baseline: exact 0.2.4 archive, verified against its supplied SHA-256 sidecar and release gate. This release changes Intake identity recognition and its existing Local Components/App Roots configuration only, plus the required release identity, documentation, and tests. The bundled Suite catalogue and obsolete catalogue loader are removed. The separate developer catalogue is schema 2. Existing registered local entries and configured roots migrate without moving source files; schema-1 catalogue bytes are backed up. Manual additions/removals are data operations, exact manifest IDs replace filename guesses. Existing historical root aliases are confined to migration, not recognition. No installation handover is enabled.
+
+The original Intake main-dialog methods are structurally identical except `_identity_for_zip` and `_configure`. All extraction, storage, notes, version folder naming, deletion, vault and install-disabled paths are unchanged. All ten bundled factories (31 files), host process isolation, root profile README and logo remain unchanged. Native Qt/AppImage/Windows acceptance remains pending.
+
+## Validation evidence
+
+- Baseline archive SHA-256: `44730820e49a272cb1cf56a0f50994c38b0cf5e5f1b97d3dbe369432305d07b2`.
+- Full working-tree regression run: 112 tests, 105 passed, 7 skipped (PyQt6 unavailable); 14 new dependency-light tests and one new Qt-only test; the focused tests were rerun after the final migration-error and root-preservation refinements.
+- Actual identity inputs: 44/44 individually repackaged applet directories from the supplied LinSpectacles applets collection, plus 5/5 actual ZIPs (Absqonte 0.0.8, Store Pythoine 0.0.4, LinSpectacles Hub 0.3.0 and 0.3.2, brunonlinespace 0.2.4). Original inputs were not altered. Recognition is not installation validation.
+- 21/23 existing Intake dialog methods structurally unchanged; only recognition and configuration entry changed.
+- Existing factories, including the embedded 10X-02 adapter, remain exactly as in 0.2.4; separately issued X adapters are not bundled by this release.
+
+## Source inventory
+
+81 to 81 files: 66 unchanged, 12 modified, 3 added, 3 removed. Retained file permissions unchanged.
+
+### Modified
+- `VALIDATION.md`
+- `brunonlinespace/README.md`
+- `brunonlinespace/SOURCE_MANIFEST.sha256`
+- `brunonlinespace/__init__.py`
+- `brunonlinespace/app.py`
+- `brunonlinespace/assets/io.github.brunonlinespace.brunonlinespace.metainfo.xml`
+- `brunonlinespace/developer/developer_intake.py`
+- `brunonlinespace/install_inspection.py`
+- `brunonlinespace/qa/check_release.py`
+- `brunonlinespace/qa/test_intake_port.py`
+- `brunonlinespace/registry.py`
+- `suite-pythoine-component.json`
+
+### Added
+- `brunonlinespace/developer/intake_catalog.py`
+- `brunonlinespace/qa/test_intake_catalog.py`
+- `brunonlinespace/source_identity.py`
+
+### Removed
+- `brunonlinespace/catalogue/__init__.py`
+- `brunonlinespace/catalogue/component_catalog.py`
+- `brunonlinespace/components.json`
+
+## Migration and scope limitations
+
+New profiles begin empty. Existing configured roots and local registrations are migrated, not the unconfigured bundled list. Root-only entries use the ID as initial display name. Legacy hints are retained in the schema-1 backup but cannot route source ZIPs. Register the true manifest ID manually if the old experiment was matched by a different hint. Remove entries without deleting files; GUI removal forgets that registered root, manual catalogue edits leave old root settings inert until re-registration. Keep an empty schema-2 catalogue rather than deleting it. The family and identity check requires root manifests; legacy filename-only ZIP recognition is intentionally retired. Installation policy remains with the destination application in a future release. Native Qt (including the new configuration dialog test), native AppImage/EXE builds and installation handover were not exercised.

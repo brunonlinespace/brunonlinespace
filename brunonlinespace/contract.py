@@ -4,6 +4,7 @@ from pathlib import Path, PurePosixPath
 import hashlib, json, os, re, shutil, stat, sys, zipfile, datetime, platform, subprocess, uuid
 
 from .paths import factory_stores
+from .host_environment import host_environment
 
 ID = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
 FIELD = re.compile(r'[a-z][a-z0-9_]*\Z')
@@ -190,7 +191,7 @@ def protect_factory_stores(paths, roots):
 
 def python_runner(env=None):
     if not getattr(sys,'frozen',False): return sys.executable
-    path=(env if env is not None else os.environ).get('PATH','')
+    path=(env if env is not None else host_environment()).get('PATH','')
     for name in ('python3','python','python.exe'):
         found=shutil.which(name,path=path)
         if found and Path(found).resolve()!=Path(sys.executable).resolve(): return str(Path(found).absolute())
@@ -199,6 +200,7 @@ def python_runner(env=None):
 
 def probe_python(op, env=None):
     if op['runner']!='python': return
+    if env is None: env=host_environment()
     interpreter=python_runner(env)
     modules=op.get('python_modules',[])
     if not modules and not getattr(sys,'frozen',False): return
@@ -215,15 +217,17 @@ def fresh_output(value):
     return str(p.with_name(p.name+'-run-'+uuid.uuid4().hex[:12])) if p.name else str(p/('run-'+uuid.uuid4().hex[:12]))
 
 
-def availability(op):
+def availability(op, env=None):
+    if env is None: env=host_environment()
+    path=env.get('PATH', os.defpath)
     if sys.platform not in op['platforms']: return 'Unavailable on this operating system'
     if op.get('x64') and platform.machine().lower() not in ('x86_64','amd64'): return 'Requires x86-64'
     for tool in op.get('requires',[]):
-        if not any(shutil.which(t) for t in tool.split('|')): return 'Missing: '+tool.replace('|',' or ')
-    if op['runner']=='powershell' and not (shutil.which('powershell.exe') or shutil.which('pwsh')): return 'Missing PowerShell'
-    if op['runner']=='bash' and not shutil.which('bash'): return 'Missing bash'
+        if not any(shutil.which(t,path=path) for t in tool.split('|')): return 'Missing: '+tool.replace('|',' or ')
+    if op['runner']=='powershell' and not (shutil.which('powershell.exe',path=path) or shutil.which('pwsh',path=path)): return 'Missing PowerShell'
+    if op['runner']=='bash' and not shutil.which('bash',path=path): return 'Missing bash'
     if op['runner']=='python':
-        try: python_runner()
+        try: python_runner(env)
         except ValueError as e: return str(e)
     return ''
 
@@ -267,10 +271,12 @@ def validate(op, values):
 
 
 def command(op, values, root, env=None):
+    if env is None: env=host_environment()
+    path=env.get('PATH', os.defpath)
     entry=str(root / relative(op['entry']))
     if op['runner']=='python': args=[python_runner(env),'-u',entry]
-    elif op['runner']=='bash': args=[shutil.which('bash') or 'bash',entry]
-    else: args=[shutil.which('powershell.exe') or shutil.which('pwsh') or 'powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',entry]
+    elif op['runner']=='bash': args=[shutil.which('bash',path=path) or 'bash',entry]
+    else: args=[shutil.which('powershell.exe',path=path) or shutil.which('pwsh',path=path) or 'powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',entry]
     for a in op['args']:
         if isinstance(a,str): args.append(a); continue
         v=values[a['field']]; style=a.get('style','value'); flag=a.get('flag')
@@ -286,7 +292,7 @@ def command(op, values, root, env=None):
 
 def execution_environment(op, values, roots, inherited=None):
     """Freeze the reviewed environment, including inherited mapped settings."""
-    env=dict(os.environ if inherited is None else inherited)
+    env=host_environment(inherited)
     _, overrides=command(op,values,Path('.'),env)
     env.update(overrides)
     env.update(PYTHONDONTWRITEBYTECODE='1',PYTHONUNBUFFERED='1')

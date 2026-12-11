@@ -55,7 +55,7 @@ class IntakeBackend(unittest.TestCase):
 
 try:
     from PyQt6.QtWidgets import QApplication, QMessageBox
-    from brunonlinespace.developer.developer_intake import DeveloperIntakeConfig, DeveloperComponentCatalog, DeveloperIntakeDialog, LocalDeveloperComponent
+    from brunonlinespace.developer.developer_intake import DeveloperIntakeConfig, DeveloperComponentCatalog, DeveloperIntakeDialog, LocalDeveloperComponent, DeveloperSettingsDialog
 except ImportError:
     QApplication=None
 
@@ -68,7 +68,7 @@ class IntakeQt(unittest.TestCase):
         for store,delete_original,delete_stored in [(True,False,False),(True,True,True),(False,False,False),(False,True,False),(False,False,True),(False,True,True)]:
             with self.subTest(store=store,delete_original=delete_original,delete_stored=delete_stored),tempfile.TemporaryDirectory() as td:
                 b=Path(td);incoming=b/'ricopad-source.zip';fixture(incoming);original=incoming.read_bytes()
-                cfg=DeveloperIntakeConfig(b/'config.json');cfg.set_app_root('ricopad',b/'dev');catalog=DeveloperComponentCatalog(b/'components.json')
+                cfg=DeveloperIntakeConfig(b/'config.json');cfg.set_app_root('ricopad',b/'dev');catalog=DeveloperComponentCatalog(b/'components.json',cfg)
                 d=DeveloperIntakeDialog(None,cfg,catalog,open_path_callback=lambda p:True)
                 try:
                     d.store_only_radio.setChecked(store);d.extract_radio.setChecked(not store);d.delete_original_box.setChecked(delete_original);d.delete_box.setChecked(delete_stored)
@@ -82,10 +82,27 @@ class IntakeQt(unittest.TestCase):
                 finally:d.cleanup_session_vault();d.close()
     def test_local_and_flat_layout(self):
         with tempfile.TemporaryDirectory() as td:
-            b=Path(td);p=b/'experiment.zip';fixture(p,'experiment');cfg=DeveloperIntakeConfig(b/'config.json');cfg.data.update(source_relative='',notes_relative='');cfg.set_app_root('local:experiment',b/'dev')
-            cat=DeveloperComponentCatalog(b/'components.json');cat.save_components([LocalDeveloperComponent('local:experiment','Experiment',('experiment',))]);d=DeveloperIntakeDialog(None,cfg,cat,open_path_callback=lambda p:True)
+            b=Path(td);p=b/'experiment.zip';fixture(p,'experiment');cfg=DeveloperIntakeConfig(b/'config.json');cfg.data.update(source_relative='',notes_relative='');cfg.set_app_root('experiment',b/'dev')
+            cat=DeveloperComponentCatalog(b/'components.json');cat.save_components([LocalDeveloperComponent('experiment','Experiment')]);d=DeveloperIntakeDialog(None,cfg,cat,open_path_callback=lambda p:True)
             try:
                 with patch.object(QMessageBox,'critical',side_effect=AssertionError('Intake unexpectedly failed')):
                     self.assertTrue(d.load_zip(p));self.assertFalse(d.prepared.identity.official);d._action()
                 self.assertEqual(d.prepared.source_folder,b/'dev'/'experiment');self.assertFalse(d.install_button.isEnabled());self.assertTrue(d.open_button.isEnabled())
             finally:d.cleanup_session_vault();d.close()
+
+    def test_user_catalogue_roots_dialog(self):
+        with tempfile.TemporaryDirectory() as td:
+            b=Path(td); cfg=DeveloperIntakeConfig(b/'config.json'); cat=DeveloperComponentCatalog(b/'components.json',cfg)
+            cat.save_components([LocalDeveloperComponent('future-app','Future App'),LocalDeveloperComponent('linspectacles-future','Future Applet')])
+            d=DeveloperSettingsDialog(None,cfg,cat)
+            try:
+                self.assertEqual(set(d.root_edits),{'future-app','linspectacles-future'})
+                d.root_edits['future-app'].setText(str(b/'dev'))
+                d.apply()
+                self.assertEqual(cfg.app_root('future-app'),b/'dev')
+                self.assertFalse((b/'dev').exists())
+                d.local_components=[LocalDeveloperComponent('linspectacles-future','Future Applet')]
+                d._rebuild_local_table();d.apply()
+                self.assertIsNone(cfg.app_root('future-app'))
+                self.assertEqual([x.component_id for x in cat.components],['linspectacles-future'])
+            finally:d.close()

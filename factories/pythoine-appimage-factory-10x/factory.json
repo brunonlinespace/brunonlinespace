@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "id": "pythoine-appimage-factory-10x",
-  "name": "Pythoine Universal AppImage Factory 10X-02 (Experimental)",
-  "version": "10X-02",
+  "name": "Pythoine Universal AppImage Factory 10X-05 (Experimental)",
+  "version": "10X-05",
   "family": "Pythoine",
-  "description": "Experimental 10X-02: common contract revision 2, generic identity independence gates, Qt and GTK technology selection. Native acceptance outstanding.",
-  "adapter_version": "3",
-  "payload_sha256": "628c971753487b7038bf894128d1b636e9264b603be02ec1a62eebc39839a5b2",
-  "payload_root": "Pythoine-Universal-AppImage-Factory-10X-02",
+  "description": "Experimental 10X-05: corrective final desktop verification for appimagetool version metadata. Native acceptance outstanding.",
+  "adapter_version": "6",
+  "payload_sha256": "25836deefe362754816b8c503281784f90f8fd25d732fb9006ed5e17a09b70df",
+  "payload_root": "Pythoine-Universal-AppImage-Factory-10X-05",
   "operations": [
     {
       "id": "inspect",
@@ -212,10 +212,10 @@
         },
         {
           "id": "output",
-          "label": "10X-02 output directory",
+          "label": "10X-05 output directory",
           "kind": "output",
           "required": true,
-          "default": "~/brunonlinespace-Output/10X-02"
+          "default": "~/brunonlinespace-Output/10X-05"
         },
         {
           "id": "release_date",
@@ -239,16 +239,16 @@
         },
         {
           "id": "cache",
-          "label": "10X-02 factory cache directory",
+          "label": "10X-05 factory cache directory",
           "kind": "output",
-          "default": "~/.cache/pythoine-universal-appimage-factory-10X-02",
+          "default": "~/.cache/pythoine-universal-appimage-factory-10X-05",
           "required": true
         },
         {
           "id": "image",
-          "label": "10X-02 container image base (GTK suffix selected automatically)",
+          "label": "10X-05 container image base (GTK suffix selected automatically)",
           "kind": "text",
-          "default": "localhost/pythoine-universal-appimage-factory:10X-02-glibc234-py312-qt",
+          "default": "localhost/pythoine-universal-appimage-factory:10X-05-glibc234-py312-qt",
           "required": true
         },
         {
@@ -355,8 +355,8 @@
         "APPIMAGE_RUNTIME_SHA256": "runtime_hash",
         "APPIMAGETOOL_PATH": "tool_path",
         "APPIMAGE_RUNTIME_PATH": "runtime_path",
-        "PYTHOINE_10X_02_CACHE": "cache",
-        "PYTHOINE_10X_02_IMAGE": "image"
+        "PYTHOINE_10X_05_CACHE": "cache",
+        "PYTHOINE_10X_05_IMAGE": "image"
       }
     }
   ]

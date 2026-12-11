@@ -11,7 +11,7 @@ EXPECTED = {'linspectacles-github-release-factory': ('0.1.1', 'a5c642a7c49845a92
  'pythoine-appimage-factory': ('10', '36bd45f2b3b4cfa9575f71a347fd7b128f63a91d5b9af063e89c32a237529c32'),
  'pythoine-exe-factory': ('8', '10dc67ef997dc3ecf23ec7b54b7adab130ac4e398422ae3427a0663e61654d32'),
  'pythoine-flatpak-factory': ('6', 'f32ab929fabc43a956ff0aa2361745623b77d8001a8c030e13a7c74fdbc1f05d'),
- 'pythoine-appimage-factory-10x': ('10X-02', '628c971753487b7038bf894128d1b636e9264b603be02ec1a62eebc39839a5b2'),
+ 'pythoine-appimage-factory-10x': ('10X-05', '25836deefe362754816b8c503281784f90f8fd25d732fb9006ed5e17a09b70df'),
  'pythoine-exe-factory-8x': ('8X-02', '15afa52998fd137bdbfe083245c0a36300c6349ab6249650b3ab42c1579123c2'),
  'linspectacles-hub-goodies-rpm-factory': ('0.0.1', 'f1820d1c44450c448ae07f20b26756380254405846aadd8ba689cbd6c91e84cc')}
 
