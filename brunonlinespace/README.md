@@ -1,4 +1,4 @@
-# brunonlinespace 0.2.8
+# brunonlinespace 0.2.9
 
 Standalone development and release management, ported from Develop Pythoine 0.0.4 and Suite Pythoine 1.0.6. Python 3.11+ and PyQt6 are required. The repository-root README is the immutable GitHub profile, not this application's documentation.
 
@@ -12,7 +12,7 @@ Click **Developer Intake…**, press Ctrl+Alt+Shift+D, drop a ZIP onto the launc
 
 ## Factories
 
-Existing Develop Pythoine starter packages remain compatible. First launch imports previously installed factory directories and preferences from the old namespace, as well as Suite Intake preferences and local identities if present (copied once, then maintained independently). Original files are left untouched. Open Factories Folder and choose Application or User to add or remove factory packages independently. Both are scanned by default, with user-installed IDs taking precedence. Original payloads are not altered. See the root FACTORY-SDK.md for the contract. GitHub Release Factory 0.1.1 and Module ZIP Factory 0.0.1 now expose graphical operations. Linux and Windows factory availability depends on the original factory capabilities and installed dependencies.
+Existing Develop Pythoine starter packages remain compatible. First launch imports previously installed factory directories and preferences from the old namespace, as well as Suite Intake preferences and local identities if present (copied once, then maintained independently). Original files are left untouched. Open Factories Folder and choose Application or User to add or remove factory packages independently. Both are scanned by default, with user-installed IDs taking precedence. Original payloads are not altered. See the package-local FACTORY-SDK.md for the contract. GitHub Release Factory 0.1.1 and Module ZIP Factory 0.0.1 now expose graphical operations. Linux and Windows factory availability depends on the original factory capabilities and installed dependencies.
 
 ## Storage
 
@@ -20,7 +20,7 @@ Linux XDG config/data/state/cache: `brunonlinespace/brunonlinespace/` below the 
 
 ## AppImage identity
 
-The source component manifest supplies `desktop_id: io.github.brunonlinespace.brunonlinespace` with corresponding desktop and AppStream metadata. The embedded Universal AppImage Factory 10 contains the brunonlinespace profile. The factory is discovered directly from the application folder unless overridden by a user-installed copy or disabled in Configuration. The mandatory `--version` application-side check is supported. The source checksum manifest is located at `brunonlinespace/SOURCE_MANIFEST.sha256`, with paths relative to the repository root so all repository files remain covered. Factory 10 supports this location and root-relative paths. Verify from the repository root with `sha256sum -c brunonlinespace/SOURCE_MANIFEST.sha256` or run `python3 brunonlinespace/qa/check_release.py` for the independent complete-inventory and immutable-content gate. Use the included 10X-05 adapter for current brunonlinespace builds (development mode); 0.2.5 was successfully built by the user. The preserved production Factory 10 profile still expects the removed components.json, so it is not the build path for this source. Native acceptance of 0.2.8 remains outstanding. No legacy builder or profile injection. See VALIDATION.md.
+The source component manifest supplies `desktop_id: io.github.brunonlinespace.brunonlinespace` with corresponding desktop and AppStream metadata. The embedded Universal AppImage Factory 10 contains the brunonlinespace profile. The factory is discovered directly from the application folder unless overridden by a user-installed copy or disabled in Configuration. The mandatory `--version` application-side check is supported. The source checksum manifest is located at `brunonlinespace/SOURCE_MANIFEST.sha256`, with paths relative to the repository root so all repository files remain covered. Factory 10 supports this location and root-relative paths. Verify from the repository root with `sha256sum -c brunonlinespace/SOURCE_MANIFEST.sha256` or run `python3 brunonlinespace/qa/check_release.py` for the independent complete-inventory and immutable-content gate. Use the included 10X-05 adapter for current brunonlinespace builds (development mode); 0.2.5 was successfully built by the user. The preserved production Factory 10 profile still expects the removed components.json, so it is not the build path for this source. Native acceptance of 0.2.9 remains outstanding. No legacy builder or profile injection. See VALIDATION.md.
 
 ## Scope
 
@@ -32,7 +32,7 @@ From 0.2.2 onwards, do not ship screenshot folders or demonstration screenshots.
 
 ## Repository factories
 
-The root `factories/` directory contains ten independent factory packages with versioned payload ZIPs. It is now a live discovery location. Portable Python reads the source-root folder; a frozen EXE reads the folder beside the executable, and an AppImage reads the folder beside the outer AppImage file (not its temporary mount). Packaged builds may need that external folder supplied separately. No factory packages are copied automatically. Configure… offers both folders (user takes precedence), application only, or user only. Duplicate IDs appear once; an invalid preferred package blocks fallback until corrected or removed. No XDG factory directory is created merely for scanning. Preferences, logs and caches remain in their existing per-user locations. Outputs and mapped build caches must not overlap either factory store. Flatpak Factory 6 (building on Factory 5) is operational through its external adapter on Linux; GitHub release preview and plan-bound publication are available through the new adapter; live remote acceptance remains pending. Native Flatpak and live Qt acceptance are pending. See `../factories/README.md`.
+The package-local `brunonlinespace/factories/` directory contains ten independent factory packages with versioned payload ZIPs. It is now a live discovery location. Portable Python reads the package-local folder; a frozen EXE reads the folder beside the executable, and an AppImage reads the folder beside the outer AppImage file (not its temporary mount). Packaged builds may need that external folder supplied separately. No factory packages are copied automatically. Configure… offers both folders (user takes precedence), application only, or user only. Duplicate IDs appear once; an invalid preferred package blocks fallback until corrected or removed. No XDG factory directory is created merely for scanning. Preferences, logs and caches remain in their existing per-user locations. Outputs and mapped build caches must not overlap either factory store. Flatpak Factory 6 (building on Factory 5) is operational through its external adapter on Linux; GitHub release preview and plan-bound publication are available through the new adapter; live remote acceptance remains pending. Native Flatpak and live Qt acceptance are pending. See `factories/README.md`.
 
 ## Flatpak repositories
 
@@ -44,7 +44,7 @@ The included `factories/linspectacles-module-zip-factory/` and `factories/linspe
 
 ## README checker
 
-The bundled LinSpectacles README Checker Factory 1.1 audits one applet ZIP or a folder of ZIPs against a local authoritative README catalogue. Select Check README(s) or Check README(s) and Save Report. Recursive by default; no source or catalogue edits, no network access. Audit failures retain their original nonzero exit codes and are detailed in the execution log. See `../factories/linspectacles-readme-checker-factory/README.md`.
+The bundled LinSpectacles README Checker Factory 1.1 audits one applet ZIP or a folder of ZIPs against a local authoritative README catalogue. Select Check README(s) or Check README(s) and Save Report. Recursive by default; no source or catalogue edits, no network access. Audit failures retain their original nonzero exit codes and are detailed in the execution log. See `factories/linspectacles-readme-checker-factory/README.md`.
 
 ## External factory process isolation
 

@@ -22,7 +22,7 @@ class ReadmeCheckerAdapter(unittest.TestCase):
         self.ref.write_bytes(self.baseline.encode())
         self.batch = self.root / 'batch sources'; self.batch.mkdir()
         self.roots = {k:self.root/k for k in ('config','state','data','cache')}
-        self.factory = load(ROOT/'factories/linspectacles-readme-checker-factory')
+        self.factory = load(ROOT/'brunonlinespace/factories/linspectacles-readme-checker-factory')
         self.source = self.batch/'demo.zip'
         self.make(self.source)
 

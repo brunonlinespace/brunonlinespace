@@ -2,7 +2,7 @@
 import shutil,tempfile,unittest,zipfile
 from pathlib import Path
 from brunonlinespace.contract import discover,discover_stores,digest
-from brunonlinespace.paths import factory_stores
+from brunonlinespace.paths import factory_stores, application_factory_root
 from brunonlinespace.qa.check_release import ROOT,check_factory_collection
 
 EXPECTED = {'linspectacles-github-release-factory': ('0.1.1', 'a5c642a7c49845a92e57c46879bdb5a13e0425fbff6bb1a340f6b40cce711403'),
@@ -20,7 +20,7 @@ EXPECTED.update({'linspectacles-readme-checker-factory': ('1.1', '54592b03ad9400
 class FactoryCollection(unittest.TestCase):
     def test_discovery_and_payloads(self):
         check_factory_collection(ROOT)
-        factories,errors=discover(ROOT/'factories')
+        factories,errors=discover(ROOT/'brunonlinespace/factories')
         self.assertEqual(errors,[])
         self.assertEqual({f.id:(f.meta['version'],digest(f.archive)) for f in factories},EXPECTED)
         for f in factories:
@@ -30,7 +30,7 @@ class FactoryCollection(unittest.TestCase):
 
     def test_all_ten_discovered_in_application_only_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
-            roots={'application_factories': ROOT/'factories', 'data': Path(tmp)/'user'}
+            roots={'application_factories': application_factory_root(), 'data': Path(tmp)/'user'}
             factories,errors,shadow=discover_stores(factory_stores(roots,'application'))
             self.assertEqual(errors,[]);self.assertEqual(shadow,[])
             self.assertEqual(len(factories),10)
@@ -40,8 +40,8 @@ class FactoryCollection(unittest.TestCase):
     def test_changed_collection_rejected(self):
         for action in ('modify','delete','extra','rename'):
             with self.subTest(action=action),tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);shutil.copytree(ROOT/'factories',root/'factories')
-                p=root/'factories'/'pythoine-flatpak-factory'/'payload.zip'
+                root=Path(tmp);shutil.copytree(ROOT/'brunonlinespace/factories',root/'brunonlinespace/factories')
+                p=root/'brunonlinespace/factories'/'pythoine-flatpak-factory'/'payload.zip'
                 if action=='modify': p.write_bytes(p.read_bytes()+b'x')
                 elif action=='delete': p.unlink()
                 elif action=='extra': (p.parent/'extra').write_bytes(b'x')

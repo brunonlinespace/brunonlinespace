@@ -19,7 +19,7 @@ def application_factory_root():
         if sys.platform != 'win32' and image.is_absolute() and image.is_file():
             return image.resolve().parent / 'factories'
         return Path(sys.executable).resolve().parent / 'factories'
-    return Path(__file__).resolve().parents[1] / 'factories'
+    return Path(__file__).resolve().parent / 'factories'
 
 
 def factory_stores(roots, mode='both'):

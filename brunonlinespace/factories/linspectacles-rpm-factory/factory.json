@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "id": "linspectacles-rpm-factory",
+  "name": "LinSpectacles Applet RPM Factory",
+  "version": "0.0.4",
+  "family": "LinSpectacles",
+  "description": "Discover applets, prepare RPM inputs, build SRPMs and optionally submit to COPR.",
+  "adapter_version": "1",
+  "payload_sha256": "9c3a3c8fe3d99befdf9991dfb671bca03278d1b9445f3d94a959bfdaf2b1199d",
+  "payload_root": "",
+  "operations": [
+    {
+      "id": "discover",
+      "label": "Discover / validate",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Applet globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "discover",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        }
+      ],
+      "requires": [],
+      "confirmation": ""
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare RPM inputs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Applet globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "prepare",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        }
+      ],
+      "requires": [],
+      "confirmation": ""
+    },
+    {
+      "id": "build",
+      "label": "Build SRPMs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Applet globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "build",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        }
+      ],
+      "requires": [
+        "rpmbuild"
+      ],
+      "confirmation": ""
+    },
+    {
+      "id": "submit",
+      "label": "Build and submit to COPR",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Applet globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        },
+        {
+          "id": "output",
+          "label": "Output directory",
+          "kind": "output",
+          "required": true,
+          "default": "@output"
+        },
+        {
+          "id": "project",
+          "label": "COPR project",
+          "kind": "text",
+          "default": "brunonlinespace/linspectacles",
+          "required": true
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value"
+        },
+        "--through",
+        "submit",
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "--output"
+        },
+        {
+          "field": "project",
+          "style": "value",
+          "flag": "--copr-project"
+        }
+      ],
+      "requires": [
+        "rpmbuild",
+        "copr-cli"
+      ],
+      "confirmation": "Submit packages to COPR"
+    },
+    {
+      "id": "submit_existing",
+      "label": "Submit existing SRPMs",
+      "platforms": [
+        "linux"
+      ],
+      "runner": "python",
+      "entry": "factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "SRPM directory",
+          "kind": "directory",
+          "required": true
+        },
+        {
+          "id": "only",
+          "label": "Applet globs (semicolon-separated)",
+          "kind": "globs"
+        },
+        {
+          "id": "project",
+          "label": "COPR project",
+          "kind": "text",
+          "default": "brunonlinespace/linspectacles",
+          "required": true
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value",
+          "flag": "--submit-existing"
+        },
+        "--non-interactive",
+        {
+          "field": "only",
+          "style": "repeat",
+          "flag": "--only"
+        },
+        {
+          "field": "project",
+          "style": "value",
+          "flag": "--copr-project"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        }
+      ],
+      "requires": [
+        "copr-cli"
+      ],
+      "confirmation": "Submit existing packages to COPR"
+    }
+  ]
+}

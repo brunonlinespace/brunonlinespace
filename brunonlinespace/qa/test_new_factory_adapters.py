@@ -17,8 +17,8 @@ class NewFactoryAdapters(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory(prefix='new factories ');self.addCleanup(tmp.cleanup);self.root=Path(tmp.name)
         self.roots={k:self.root/k for k in ('config','state','data','cache')}
-        self.module=load(ROOT/'factories/linspectacles-module-zip-factory')
-        self.github=load(ROOT/'factories/linspectacles-github-release-factory')
+        self.module=load(ROOT/'brunonlinespace/factories/linspectacles-module-zip-factory')
+        self.github=load(ROOT/'brunonlinespace/factories/linspectacles-github-release-factory')
         self.hub=self.root/'hub source'; module=self.hub/'modules'/'one';module.mkdir(parents=True)
         (module/'module.json').write_text(json.dumps({'id':'new-module','name':'New module','version':'1.0.0','entrypoint':'main.py'}));(module/'main.py').write_text('pass\n');(module/'README.md').write_text('Example')
     def operation(self,f,id):return next(x for x in f.meta['operations'] if x['id']==id)

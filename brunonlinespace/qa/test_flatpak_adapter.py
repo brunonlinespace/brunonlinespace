@@ -16,7 +16,7 @@ except ImportError: Image=None
 class AdapterTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(prefix='factory adapter ');self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
-        self.factory=load(ROOT/'factories/pythoine-flatpak-factory');self.ops={o['id']:o for o in self.factory.meta['operations']}
+        self.factory=load(ROOT/'brunonlinespace/factories/pythoine-flatpak-factory');self.ops={o['id']:o for o in self.factory.meta['operations']}
         self.roots={k:self.root/k for k in ('config','data','state','cache')}
         self.source=self.root/'source archive.zip'
         with zipfile.ZipFile(self.source,'w') as z:z.writestr('main.py','')

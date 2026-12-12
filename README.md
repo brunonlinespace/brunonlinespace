@@ -15,6 +15,8 @@ Feel free to **explore my repositories, star a project, follow or fork my work**
 
 Thanks for stopping by, and happy coding!
 
+Current release: ``0.2.9`` 
+
 ---
 
 **Linux • Python • Open Source • Desktop Applications**

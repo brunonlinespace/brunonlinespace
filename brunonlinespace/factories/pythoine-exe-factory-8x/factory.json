@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "id": "pythoine-exe-factory-8x",
+  "name": "Pythoine Universal EXE Factory 8X-02 (Experimental)",
+  "version": "8X-02",
+  "family": "Pythoine",
+  "description": "Experimental 8X-02: common contract revision 2, generic identity independence gates, Qt and GTK technology selection. Native acceptance outstanding.",
+  "adapter_version": "3",
+  "payload_sha256": "15afa52998fd137bdbfe083245c0a36300c6349ab6249650b3ab42c1579123c2",
+  "payload_root": "Pythoine-Universal-EXE-Factory-8X-02",
+  "operations": [
+    {
+      "id": "inspect",
+      "label": "Inspect source",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "runner": "python",
+      "entry": "factory/factory.py",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        },
+        {
+          "id": "development",
+          "label": "Development build (allow missing distribution metadata)",
+          "kind": "bool",
+          "default": true,
+          "remember": false
+        },
+        {
+          "id": "frontends",
+          "label": "Frontend selection",
+          "kind": "choice",
+          "choices": [
+            "default",
+            "selected",
+            "all",
+            "qt",
+            "gtk4"
+          ],
+          "default": "default",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "extras",
+          "label": "Optional dependency groups (comma-separated)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "frontend_probes",
+          "label": "Frontend startup argv (JSON object, optional)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "launch_args",
+          "label": "Single-frontend no-argument launch selector (JSON array, optional)",
+          "kind": "text",
+          "remember": false
+        }
+      ],
+      "args": [
+        "inspect",
+        {
+          "field": "source",
+          "style": "value",
+          "flag": "--source"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "--verbose"
+        },
+        {
+          "field": "development",
+          "style": "flag",
+          "flag": "--development"
+        },
+        {
+          "field": "frontends",
+          "style": "value",
+          "flag": "--frontends"
+        },
+        {
+          "field": "extras",
+          "style": "value",
+          "flag": "--extra"
+        },
+        {
+          "field": "frontend_probes",
+          "style": "value",
+          "flag": "--frontend-probes"
+        },
+        {
+          "field": "launch_args",
+          "style": "value",
+          "flag": "--launch-args"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Build Windows EXE",
+      "platforms": [
+        "win32"
+      ],
+      "runner": "powershell",
+      "entry": "build.ps1",
+      "fields": [
+        {
+          "id": "source",
+          "label": "Source directory / ZIP",
+          "kind": "source",
+          "required": true
+        },
+        {
+          "id": "output",
+          "label": "8X-02 output directory",
+          "kind": "output",
+          "required": true,
+          "default": "~/brunonlinespace-Output/8X-02"
+        },
+        {
+          "id": "python_command",
+          "label": "Python executable / command",
+          "kind": "text",
+          "default": "@python",
+          "required": true
+        },
+        {
+          "id": "mode",
+          "label": "Build mode",
+          "kind": "choice",
+          "choices": [
+            "OneFile",
+            "OneDir"
+          ],
+          "default": "OneFile"
+        },
+        {
+          "id": "keep_work",
+          "label": "Keep working files",
+          "kind": "bool"
+        },
+        {
+          "id": "skip_smoke",
+          "label": "Skip smoke test (UNVERIFIED)",
+          "kind": "bool",
+          "remember": false,
+          "default": false
+        },
+        {
+          "id": "verbose",
+          "label": "Verbose",
+          "kind": "bool"
+        },
+        {
+          "id": "development",
+          "label": "Development build (allow missing distribution metadata)",
+          "kind": "bool",
+          "default": true,
+          "remember": false
+        },
+        {
+          "id": "frontends",
+          "label": "Frontend selection",
+          "kind": "choice",
+          "choices": [
+            "default",
+            "selected",
+            "all",
+            "qt",
+            "gtk4"
+          ],
+          "default": "default",
+          "required": true,
+          "remember": false
+        },
+        {
+          "id": "extras",
+          "label": "Optional dependency groups (comma-separated)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "frontend_probes",
+          "label": "Frontend startup argv (JSON object, optional)",
+          "kind": "text",
+          "remember": false
+        },
+        {
+          "id": "launch_args",
+          "label": "Single-frontend no-argument launch selector (JSON array, optional)",
+          "kind": "text",
+          "remember": false
+        }
+      ],
+      "args": [
+        {
+          "field": "source",
+          "style": "value",
+          "flag": "-Source"
+        },
+        {
+          "field": "output",
+          "style": "value",
+          "flag": "-Output"
+        },
+        {
+          "field": "python_command",
+          "style": "value",
+          "flag": "-PythonCommand"
+        },
+        {
+          "field": "mode",
+          "style": "value",
+          "flag": "-Mode"
+        },
+        {
+          "field": "keep_work",
+          "style": "flag",
+          "flag": "-KeepWork"
+        },
+        {
+          "field": "skip_smoke",
+          "style": "flag",
+          "flag": "-SkipSmokeTest"
+        },
+        {
+          "field": "verbose",
+          "style": "flag",
+          "flag": "-Verbose"
+        },
+        {
+          "field": "development",
+          "style": "flag",
+          "flag": "-Development"
+        },
+        {
+          "field": "frontends",
+          "style": "value",
+          "flag": "-Frontends"
+        },
+        {
+          "field": "extras",
+          "style": "value",
+          "flag": "-Extra"
+        },
+        {
+          "field": "frontend_probes",
+          "style": "value",
+          "flag": "-FrontendProbes"
+        },
+        {
+          "field": "launch_args",
+          "style": "value",
+          "flag": "-LaunchArgs"
+        }
+      ],
+      "x64": true
+    }
+  ]
+}

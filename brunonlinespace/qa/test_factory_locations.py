@@ -14,7 +14,7 @@ class FactoryLocations(unittest.TestCase):
         self.roots={k:self.root/k for k in ('config','data','state','cache')}
         self.roots['application_factories']=self.root/'application'/'factories'
         self.local=self.roots['application_factories'];self.user=self.roots['data']/'factories'
-        self.package=ROOT/'factories/linspectacles-module-zip-factory'
+        self.package=ROOT/'brunonlinespace/factories/linspectacles-module-zip-factory'
     def copy(self,store,version=None):
         store.mkdir(parents=True,exist_ok=True); dest=store/self.package.name
         shutil.copytree(self.package,dest)
@@ -23,7 +23,7 @@ class FactoryLocations(unittest.TestCase):
         return dest
     def test_portable_root(self):
         with patch.object(sys,'frozen',False,create=True):
-            self.assertEqual(application_factory_root(),ROOT/'factories')
+            self.assertEqual(application_factory_root(),ROOT/'brunonlinespace/factories')
     def test_frozen_exe_and_appimage(self):
         exe=self.root/'windows app'/'app.exe';exe.parent.mkdir();exe.touch()
         image=self.root/'linux app'/'app.AppImage';image.parent.mkdir();image.touch()
