@@ -3,8 +3,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
-from brunonlinespace.developer.intake_catalog import DeveloperComponentCatalog, DeveloperIntakeConfig, LocalDeveloperComponent
+from brunonlinespace.developer.intake_catalog import DeveloperComponentCatalog, DeveloperIntakeConfig, LocalDeveloperComponent, save_application_settings
 from brunonlinespace.source_identity import identify_source
 from brunonlinespace.installer import InstallError
 
@@ -165,5 +166,68 @@ class CatalogueTests(unittest.TestCase):
         cat.load()
         self.assertIn('cannot be migrated',cat.error)
         self.assertFalse(self.path.exists())
+
+    def test_combined_settings_preserve_and_clear_roots(self):
+        cfg=self.config; cat=DeveloperComponentCatalog(self.path,cfg)
+        original=[LocalDeveloperComponent('keep','Keep'),LocalDeveloperComponent('remove','Remove'),LocalDeveloperComponent('clear','Clear')]
+        cat.save_components(original)
+        folder=self.root/'existing source'; folder.mkdir(); marker=folder/'source.py'; marker.write_text('pass')
+        cfg.set_app_root('remove',folder); cfg.set_app_root('clear',folder)
+        cfg.data['app_roots']['keep']='~/unchanged-root'
+        cfg.set_app_root('unregistered',folder)
+        cfg.data.update(notes_relative='Custom notes',store_zip_only=True); cfg.save()
+        entries=[LocalDeveloperComponent('keep','Renamed'),LocalDeveloperComponent('clear','Clear'),LocalDeveloperComponent('new-app','New')]
+        save_application_settings(cfg,cat,entries,{'keep':'~/unchanged-root','clear':'','new-app':str(self.root/'new folder')},{x.component_id for x in original})
+        reloaded=DeveloperIntakeConfig(cfg.path)
+        self.assertEqual(DeveloperComponentCatalog(self.path).components,entries)
+        self.assertEqual(reloaded.data['app_roots']['keep'],'~/unchanged-root')
+        self.assertIsNone(reloaded.app_root('remove')); self.assertIsNone(reloaded.app_root('clear'))
+        self.assertEqual(reloaded.app_root('new-app'),self.root/'new folder')
+        self.assertEqual(reloaded.app_root('unregistered'),folder)
+        self.assertEqual(reloaded.data['notes_relative'],'Custom notes'); self.assertTrue(reloaded.data['store_zip_only'])
+        self.assertEqual(marker.read_text(),'pass'); self.assertFalse((self.root/'new folder').exists())
+
+    def test_combined_settings_second_write_failure_rolls_back(self):
+        cfg=self.config; cat=DeveloperComponentCatalog(self.path,cfg)
+        entries=[LocalDeveloperComponent('old-app','Old')]; cat.save_components(entries)
+        cfg.set_app_root('old-app',self.root/'old'); cfg.save()
+        before=(cat.path.read_bytes(),cfg.path.read_bytes())
+        for failure in ({'return_value':False},{'side_effect':OSError('write refused')}):
+            with self.subTest(failure=failure),patch.object(cfg,'save',**failure),self.assertRaises(OSError):
+                save_application_settings(cfg,cat,[LocalDeveloperComponent('new-app','New')],{'new-app':str(self.root/'new')},{'old-app'})
+            self.assertEqual((cat.path.read_bytes(),cfg.path.read_bytes()),before)
+            self.assertEqual(cat.components,entries); self.assertEqual(cfg.app_root('old-app'),self.root/'old')
+            self.assertIsNone(cfg.app_root('new-app'))
+        # A retry after rollback is allowed without a reload.
+        save_application_settings(cfg,cat,[],{}, {'old-app'})
+        self.assertEqual(cat.components,[]); self.assertIsNone(cfg.app_root('old-app'))
+
+    def test_combined_settings_validation_and_stale_catalogue(self):
+        cfg=self.config; cat=DeveloperComponentCatalog(self.path,cfg); cfg.save()
+        before=(cat.path.read_bytes(),cfg.path.read_bytes())
+        with self.assertRaises(ValueError):
+            save_application_settings(cfg,cat,[LocalDeveloperComponent('dup','One'),LocalDeveloperComponent('dup','Two')],{},set())
+        self.assertEqual((cat.path.read_bytes(),cfg.path.read_bytes()),before)
+        cat.path.write_text('{external edit}')
+        with self.assertRaisesRegex(ValueError,'changed on disk'):
+            save_application_settings(cfg,cat,[LocalDeveloperComponent('new-app','New')],{},set())
+        self.assertEqual(cat.path.read_text(),'{external edit}'); self.assertEqual(cfg.path.read_bytes(),before[1])
+
+    def test_combined_settings_absent_catalogue_rollback(self):
+        cfg=self.config; cat=DeveloperComponentCatalog(self.path)
+        self.assertFalse(cat.path.exists()); self.assertFalse(cfg.path.exists())
+        with patch.object(cfg,'save',return_value=False),self.assertRaises(OSError):
+            save_application_settings(cfg,cat,[LocalDeveloperComponent('new-app','New')],{},set())
+        self.assertFalse(cat.path.exists()); self.assertFalse(cfg.path.exists()); self.assertEqual(cat.components,[])
+
+    def test_combined_settings_failed_rollback_is_reported(self):
+        cfg=self.config; cat=DeveloperComponentCatalog(self.path,cfg); cfg.save()
+        def failed_save():
+            cat.path.write_text('{external edit during save}')
+            return False
+        with patch.object(cfg,'save',side_effect=failed_save),self.assertRaisesRegex(OSError,'rollback failed'):
+            save_application_settings(cfg,cat,[LocalDeveloperComponent('new-app','New')],{},set())
+        self.assertEqual(cat.path.read_text(),'{external edit during save}')
+        self.assertTrue(cat.error)
 
 if __name__=='__main__': unittest.main()

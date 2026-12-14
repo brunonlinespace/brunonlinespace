@@ -360,12 +360,35 @@ class Launcher(QDialog):
                 self.settings.data.update(theme=theme.currentText().lower(),output=str(target),factory_mode=mode.currentData());self.settings.save();apply_theme(QApplication.instance(),theme.currentText().lower());self.refresh()
             except (OSError,ValueError,RuntimeError) as e:error(self,e)
 
-def main():
-    app=QApplication(sys.argv);app.setApplicationName(TITLE);app.setOrganizationName("brunonlinespace");app.setDesktopFileName("io.github.brunonlinespace.brunonlinespace");app.setApplicationVersion(__version__);app.setWindowIcon(QIcon(str(ICON)));roots=locations();
+def run_intake_only(roots, intake_path):
+    """Reuse the actual Intake dialog without creating the factory launcher."""
+    try:
+        intake_config = DeveloperIntakeConfig(roots['config']/'developer-intake.json')
+        intake_catalog = DeveloperComponentCatalog(roots['config']/'developer-components.json', intake_config)
+        dialog = DeveloperIntakeDialog(None, intake_config, intake_catalog, open_path_callback=open_folder)
+    except OSError as exc:
+        error(None, exc)
+        return 1
+    try:
+        # load_zip handles preparation errors and directory-picker cancellation
+        # itself. Return cleanly just as Launcher.open_intake does; this process
+        # exit is not an assertion that Intake or installation succeeded.
+        if intake_path is not None and not dialog.load_zip(intake_path):
+            return 0
+        dialog.exec()
+        return 0
+    finally:
+        dialog.cleanup_session_vault()
+
+
+def main(*, intake_only=False, intake_path=None):
+    app=QApplication([sys.argv[0]] if intake_only else sys.argv);app.setApplicationName(TITLE);app.setOrganizationName("brunonlinespace");app.setDesktopFileName("io.github.brunonlinespace.brunonlinespace");app.setApplicationVersion(__version__);app.setWindowIcon(QIcon(str(ICON)));roots=locations();
     try: migrate_legacy(roots); cleanup_stale_intake_vaults()
     except OSError as e: error(None,e); return 1
     settings=Settings(roots);apply_theme(app,settings.data.get('theme','system'))
     appearance_guard=WindowsAppearanceGuard(app,lambda:settings.data.get('theme','system'))
+    if intake_only:
+        return run_intake_only(roots, intake_path)
     try:window=Launcher(roots,settings)
     except OSError as e:error(None,e);return 1
     window.show()

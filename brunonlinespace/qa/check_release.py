@@ -3,8 +3,8 @@
 from pathlib import Path
 import hashlib,json,stat,sys,xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
-# 0.2.9: authorised replacement of public README; release version unchanged.
-EXPECTED='b252630524b8fd341fe29ae5eec1220f809593d6e7975f2c8a417c436820266e'
+# 0.3.2: public README version only.
+EXPECTED='8b1a669b7191589517049340035c5ce121a312cbf3e8f1eec3465b0b7c6092e7'
 LOGO_EXPECTED='f2c860071a835e41700271bf00ac166442d106e1da8ed5702f5d5b05dc0a896c'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -123,7 +123,7 @@ def check():
     for rel in ('brunonlinespace/components.json', 'brunonlinespace/catalogue'):
         assert not (ROOT/rel).exists() and not (ROOT/rel).is_symlink(), f'Bundled Intake catalogue prohibited: {rel}'
     check_factory_collection()
-    d=json.loads((ROOT/'suite-pythoine-component.json').read_text());assert d['id']=='brunonlinespace' and d['version']=='0.2.9'
+    d=json.loads((ROOT/'suite-pythoine-component.json').read_text());assert d['id']=='brunonlinespace' and d['version']=='0.3.2'
     assert d['desktop_id']=='io.github.brunonlinespace.brunonlinespace' and (ROOT/d['icon']).is_file()
     assets=ROOT/'brunonlinespace/assets';assert (assets/(d['desktop_id']+'.desktop')).is_file()
     assert ET.parse(assets/(d['desktop_id']+'.metainfo.xml')).getroot().findtext('id')==d['desktop_id']

@@ -78,3 +78,19 @@ The original Intake main-dialog methods are structurally identical except `_iden
 ## Migration and scope limitations
 
 New profiles begin empty. Existing configured roots and local registrations are migrated, not the unconfigured bundled list. Root-only entries use the ID as initial display name. Legacy hints are retained in the schema-1 backup but cannot route source ZIPs. Register the true manifest ID manually if the old experiment was matched by a different hint. Remove entries without deleting files; GUI removal forgets that registered root, manual catalogue edits leave old root settings inert until re-registration. Keep an empty schema-2 catalogue rather than deleting it. The family and identity check requires root manifests; legacy filename-only ZIP recognition is intentionally retired. Installation policy remains with the destination application in a future release. Native Qt (including the new configuration dialog test), native AppImage/EXE builds and installation handover were not exercised.
+
+
+## 0.3.0 — Suite handoff candidate
+
+Reuses the installed Linux Suite control bridge, with explicit protocol negotiation and original Intake SHA-256. The Intake dialog stays alive while the external wizard runs. No factory payload, logo, installation authority or public README content change other than release version. See accompanying validation report for executed tests and limits.
+
+## 0.3.1 — Unified Developer Intake application configuration
+
+Exact user-designated canonical parent: `brunonlinespace-0.3.0-source(1).zip`, SHA-256 `ff382cc1c06ff54d4a00ed2dad6ec3eaa4661d1ba809273cf96f9e01f4b0ed9a`; parent release gate passed. Replaces Local Components and App Roots with one table and Add/Edit dialogs containing Name, Application ID and optional App Root. Save commits the existing two stores, Cancel discards changes; on ordinary settings-write failures, the prior catalogue is restored or rollback failure is reported. No config schema migration, source-folder modification, factory change or Suite handoff change. The root README changes only release version. Existing native GUI and binary build acceptance remain separate.
+
+Validation: full working-tree unittest discovery: 122 tests, 114 passed, 8 skipped (PyQt6 unavailable), zero failures. Five new backend tests passed; the revised GUI test and additional GUI test are included but not executed. Dependency-free version CLI and complete release gate passed. Inventory: 83 files, 71 byte-identical, 12 modified (two functional modules, two test files and eight release/documentation/integrity files), no additions or deletions. All 31 factory files are byte-identical. All 26 other DeveloperIntakeDialog methods are structurally unchanged; Suite handoff implementation is byte-identical. This correction does not provide crash-atomic persistence across both settings files or protect against every possible concurrent external settings edit. Native GUI and native AppImage/EXE builds remain unverified.
+
+
+## 0.3.2 — Delegated Developer Intake
+
+Linux protocol query `--developer-intake-protocol-version` returns `1` without importing Qt or creating storage. `--developer-intake [ZIP]` opens the existing Intake dialog directly using the normal configuration, theme and private vault lifecycle. Existing factory launcher and checksum-bound Suite installation handoff are unchanged. Native desktop and AppImage qualification required.

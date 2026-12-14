@@ -15,7 +15,7 @@ Feel free to **explore my repositories, star a project, follow or fork my work**
 
 Thanks for stopping by, and happy coding!
 
-Current release: ``0.2.9`` 
+Current release: ``0.3.2`` 
 
 ---
 

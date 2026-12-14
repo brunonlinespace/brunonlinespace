@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import shutil
 import zipfile
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QProcess, QProcessEnvironment
 from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -16,22 +16,19 @@ from PyQt6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
-    QFrame,
     QGroupBox,
     QGridLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
     QRadioButton,
-    QScrollArea,
     QSizePolicy,
-    QTabWidget,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
-    QWidget,
     QPlainTextEdit,
 )
 
@@ -41,10 +38,11 @@ from ..contract import relative as portable_relative
 from ..ui_titles import app_dialog_title
 from ..operation_ui import apply_operation_icon, configure_operation_window, operation_branding_header
 from .developer_intake_vault import DeveloperIntakeSessionVault
+from .suite_handoff import available_bridge, handoff_arguments, bridge_environment
 from .intake_catalog import (
     DeveloperIntakeConfig, DeveloperComponentCatalog, DeveloperIdentity,
     LocalDeveloperComponent, DEFAULT_SOURCE_RELATIVE, DEFAULT_NOTES_RELATIVE,
-    DEFAULT_README_FILENAME,
+    DEFAULT_README_FILENAME, save_application_settings,
 )
 
 
@@ -137,11 +135,10 @@ def safe_extract_zip(
 
 
 class LocalComponentEditDialog(QDialog):
-    def __init__(self, parent, component: LocalDeveloperComponent | None = None) -> None:
+    def __init__(self, parent, component: LocalDeveloperComponent | None = None, app_root: str = "") -> None:
         super().__init__(parent)
-        self.original = component
-        self.setWindowTitle(app_dialog_title("Local Developer Component"))
-        self.setMinimumWidth(500)
+        self.setWindowTitle(app_dialog_title("Edit Application" if component else "Add Application"))
+        self.setMinimumWidth(560)
         layout = QVBoxLayout(self)
         note = QLabel("Register the exact ID from a Pythoine or LinSpectacles source manifest. This registration is for development only; it does not grant installation authority.")
         note.setWordWrap(True)
@@ -152,18 +149,39 @@ class LocalComponentEditDialog(QDialog):
         self.id_edit.setPlaceholderText("Exact application manifest ID")
         if component is not None:
             self.id_edit.setReadOnly(True)
+        self.root_edit = QLineEdit(app_root)
+        self.root_edit.setPlaceholderText("Not configured")
+        root_row = QHBoxLayout()
+        root_row.addWidget(self.root_edit, 1)
+        browse = QPushButton("Browse…")
+        browse.clicked.connect(self._browse_root)
+        root_row.addWidget(browse)
         form.addRow("Name:", self.name_edit)
         form.addRow("Application ID:", self.id_edit)
+        form.addRow("App Root:", root_row)
         layout.addLayout(form)
+        root_note = QLabel("App Root may be left empty. Intake will prompt for a folder when needed.")
+        root_note.setWordWrap(True)
+        layout.addWidget(root_note)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+    def _browse_root(self) -> None:
+        start = self.root_edit.text().strip() or str(Path.home())
+        name = self.name_edit.text().strip() or "Application"
+        path = QFileDialog.getExistingDirectory(self, app_dialog_title(f"Choose {name} Development Root"), start)
+        if path:
+            self.root_edit.setText(path)
+
     def value(self) -> LocalDeveloperComponent:
         name = self.name_edit.text().strip()
         cid = self.id_edit.text().strip()
         return LocalDeveloperComponent(cid, name)
+
+    def root_value(self) -> str:
+        return self.root_edit.text().strip()
 
 
 class DeveloperSettingsDialog(QDialog):
@@ -173,110 +191,77 @@ class DeveloperSettingsDialog(QDialog):
         self.local_catalog = local_catalog
         self.local_components = list(local_catalog.components)
         self._initial_ids = {item.component_id for item in self.local_components}
-        self.root_edits: dict[str, QLineEdit] = {}
+        saved_roots = config.data.get("app_roots", {})
+        self.app_roots = {cid: saved_roots.get(cid, "") for cid in self._initial_ids}
         self.setWindowTitle(app_dialog_title("Developer Intake Configuration"))
         self.setMinimumSize(780, 600)
         self.resize(780, 600)
         layout = QVBoxLayout(self)
-        tabs = QTabWidget()
-        layout.addWidget(tabs, 1)
-
-        roots_page = QWidget()
-        roots_layout = QVBoxLayout(roots_page)
-        root_note = QLabel("Saved development roots are managed here only. Empty a field to forget that component's root. Register applications under Local Components.")
-        root_note.setWordWrap(True)
-        roots_layout.addWidget(root_note)
-        self.roots_scroll = QScrollArea()
-        self.roots_scroll.setWidgetResizable(True)
-        self.roots_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        roots_layout.addWidget(self.roots_scroll, 1)
-        tabs.addTab(roots_page, "App Roots")
-
-        local_page = QWidget()
-        local_layout = QVBoxLayout(local_page)
-        local_note = QLabel("Your editable development catalogue. Add or remove applications here without a new release. IDs must match the source manifest exactly. This catalogue is independent of installation eligibility.")
-        local_note.setWordWrap(True)
-        local_layout.addWidget(local_note)
-        self.local_table = QTableWidget(0, 2)
-        self.local_table.setHorizontalHeaderLabels(["Application ID", "Name"])
+        note = QLabel("Manage registered applications and their development folders. IDs must match the source manifest exactly. This catalogue is independent of installation eligibility.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        self.local_table = QTableWidget(0, 3)
+        self.local_table.setHorizontalHeaderLabels(["Name", "Application ID", "App Root"])
         self.local_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.local_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.local_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.local_table.horizontalHeader().setStretchLastSection(True)
+        self.local_table.setAlternatingRowColors(True)
+        header = self.local_table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+        header.setStretchLastSection(True)
+        self.local_table.setColumnWidth(0, 200)
+        self.local_table.setColumnWidth(1, 200)
         self.local_table.doubleClicked.connect(self._edit_local)
-        local_layout.addWidget(self.local_table, 1)
+        layout.addWidget(self.local_table, 1)
         local_actions = QHBoxLayout()
         add_local = QPushButton("Add…")
         add_local.clicked.connect(self._add_local)
-        edit_local = QPushButton("Edit…")
-        edit_local.clicked.connect(self._edit_local)
-        remove_local = QPushButton("Remove")
-        remove_local.clicked.connect(self._remove_local)
+        self.edit_local = QPushButton("Edit…")
+        self.edit_local.clicked.connect(self._edit_local)
+        self.remove_local = QPushButton("Remove")
+        self.remove_local.clicked.connect(self._remove_local)
         local_actions.addWidget(add_local)
-        local_actions.addWidget(edit_local)
-        local_actions.addWidget(remove_local)
+        local_actions.addWidget(self.edit_local)
+        local_actions.addWidget(self.remove_local)
         local_actions.addStretch(1)
-        local_layout.addLayout(local_actions)
-        tabs.addTab(local_page, "Local Components")
-
+        layout.addLayout(local_actions)
+        self.local_table.itemSelectionChanged.connect(self._update_actions)
         self._rebuild_local_table()
-        self._rebuild_roots()
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self._validate_and_accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-    def _all_root_identities(self) -> list[tuple[str, str, bool]]:
-        local = [(item.component_id, item.name, False) for item in self.local_components]
-        return sorted(local, key=lambda item: (item[1].casefold(), item[0]))
-
-    def _rebuild_roots(self) -> None:
-        old_values = {cid: edit.text().strip() for cid, edit in self.root_edits.items()}
-        body = QWidget()
-        form = QFormLayout(body)
-        self.root_edits = {}
-        for component_id, name, official in self._all_root_identities():
-            row = QHBoxLayout()
-            saved = old_values.get(component_id)
-            if saved is None:
-                root = self.config.app_root(component_id)
-                saved = str(root) if root else ""
-            edit = QLineEdit(saved)
-            edit.setPlaceholderText("Not configured")
-            browse = QPushButton("Browse…")
-            browse.clicked.connect(lambda _checked=False, field=edit, title=name: self._browse_root(field, title))
-            row.addWidget(edit, 1)
-            row.addWidget(browse)
-            suffix = "" if official else "  [LOCAL]"
-            form.addRow(name + suffix + ":", row)
-            self.root_edits[component_id] = edit
-        self.roots_scroll.setWidget(body)
-
-    def _browse_root(self, edit: QLineEdit, name: str) -> None:
-        start = edit.text().strip() or str(Path.home())
-        path = QFileDialog.getExistingDirectory(self, app_dialog_title(f"Choose {name} Development Root"), start)
-        if path:
-            edit.setText(path)
-
-    def _rebuild_local_table(self) -> None:
+    def _rebuild_local_table(self, select_id: str | None = None) -> None:
         self.local_table.setRowCount(0)
-        for component in sorted(self.local_components, key=lambda item: item.name.casefold()):
+        for component in sorted(self.local_components, key=lambda item: (item.name.casefold(), item.component_id)):
             row = self.local_table.rowCount()
             self.local_table.insertRow(row)
-            values = (component.component_id, component.name)
+            root = self.app_roots.get(component.component_id, "")
+            values = (component.name, component.component_id, root or "Not configured")
             for column, value in enumerate(values):
-                self.local_table.setItem(row, column, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                item.setToolTip(value)
+                self.local_table.setItem(row, column, item)
             self.local_table.item(row, 0).setData(Qt.ItemDataRole.UserRole, component.component_id)
-        self._rebuild_roots()
+            if component.component_id == select_id:
+                self.local_table.selectRow(row)
+        self._update_actions()
 
     def _selected_local(self) -> LocalDeveloperComponent | None:
-        row = self.local_table.currentRow()
-        if row < 0:
+        rows = self.local_table.selectionModel().selectedRows()
+        if not rows:
             return None
-        item = self.local_table.item(row, 0)
+        item = self.local_table.item(rows[0].row(), 0)
         cid = str(item.data(Qt.ItemDataRole.UserRole) or "") if item else ""
         return next((entry for entry in self.local_components if entry.component_id == cid), None)
+
+    def _update_actions(self) -> None:
+        selected = self._selected_local() is not None
+        self.edit_local.setEnabled(selected)
+        self.remove_local.setEnabled(selected)
 
     def _add_local(self) -> None:
         dialog = LocalComponentEditDialog(self)
@@ -285,19 +270,18 @@ class DeveloperSettingsDialog(QDialog):
         candidate = dialog.value()
         try:
             DeveloperComponentCatalog.validate_component(candidate, existing=self.local_components)
-            if any(item.component_id == candidate.component_id for item in self.local_components):
-                raise ValueError("That local component ID already exists.")
         except ValueError as exc:
             QMessageBox.critical(self, app_dialog_title("Invalid Local Component"), str(exc))
             return
         self.local_components.append(candidate)
-        self._rebuild_local_table()
+        self.app_roots[candidate.component_id] = dialog.root_value()
+        self._rebuild_local_table(candidate.component_id)
 
     def _edit_local(self, *_args) -> None:
         selected = self._selected_local()
         if selected is None:
             return
-        dialog = LocalComponentEditDialog(self, selected)
+        dialog = LocalComponentEditDialog(self, selected, self.app_roots.get(selected.component_id, ""))
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         candidate = dialog.value()
@@ -309,39 +293,29 @@ class DeveloperSettingsDialog(QDialog):
             return
         index = self.local_components.index(selected)
         self.local_components[index] = candidate
-        self._rebuild_local_table()
+        self.app_roots[candidate.component_id] = dialog.root_value()
+        self._rebuild_local_table(candidate.component_id)
 
     def _remove_local(self) -> None:
         selected = self._selected_local()
         if selected is None:
             return
         self.local_components = [item for item in self.local_components if item.component_id != selected.component_id]
-        self.root_edits.pop(selected.component_id, None)
+        self.app_roots.pop(selected.component_id, None)
         self._rebuild_local_table()
 
     def _validate_and_accept(self) -> None:
         try:
-            for component in self.local_components:
-                DeveloperComponentCatalog.validate_component(component, existing=[item for item in self.local_components if item.component_id != component.component_id])
-        except ValueError as exc:
+            self.apply()
+        except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.critical(self, app_dialog_title("Developer Configuration Error"), str(exc))
             return
         self.accept()
 
     def apply(self) -> None:
-        self.local_catalog.save_components(self.local_components)
-        # A removed local entry should not leave an invisible destination behind.
-        valid_ids = {item.component_id for item in self.local_components}
-        roots = self.config.data.setdefault("app_roots", {})
-        if isinstance(roots, dict):
-            for cid in list(roots):
-                if cid in self._initial_ids and cid not in valid_ids:
-                    roots.pop(cid, None)
-        for cid, edit in self.root_edits.items():
-            text = edit.text().strip()
-            self.config.set_app_root(cid, Path(text) if text else None)
-        if not self.config.save():
-            raise OSError(f"Could not save Developer Intake settings to {self.config.path}")
+        save_application_settings(self.config, self.local_catalog, self.local_components,
+                                  self.app_roots, self._initial_ids)
+        self._initial_ids = {item.component_id for item in self.local_components}
 
 
 class DeveloperIntakeDialog(QDialog):
@@ -354,6 +328,9 @@ class DeveloperIntakeDialog(QDialog):
         self.extracted_folder: Path | None = None
         self.install_requested_zip: Path | None = None
         self.session_vault = DeveloperIntakeSessionVault()
+        self._intake_digest = None
+        self._suite_bridge = None
+        self._handoff_process = None
         self.setWindowTitle(app_dialog_title("Developer Intake"))
         configure_operation_window(self)
         self.setAcceptDrops(True)
@@ -483,7 +460,7 @@ class DeveloperIntakeDialog(QDialog):
         self.install_button = QPushButton("Install Stored ZIP…")
         self.install_button.setEnabled(False)
         self.install_button.clicked.connect(self._request_install_stored)
-        self.install_button.setToolTip("Installation handover is not available in this standalone release.")
+        self.install_button.setToolTip("Complete Intake with a compatible Suite Pythoine installation available.")
         actions.addWidget(self.reset_button)
         actions.addStretch(1)
         actions.addWidget(self.open_button)
@@ -659,6 +636,8 @@ class DeveloperIntakeDialog(QDialog):
             self.prepared = planned
             self.extracted_folder = None
             self.install_requested_zip = None
+            self._intake_digest = None
+            self._suite_bridge = None
             self.notes.clear()
             self._set_preview_summary(planned)
             self.action_button.setEnabled(True)
@@ -666,7 +645,7 @@ class DeveloperIntakeDialog(QDialog):
             self.open_button.setText("Open Version Folder")
             # A stored development copy does not exist until Action succeeds.
             self.install_button.setEnabled(False)
-            self.install_button.setToolTip("Installation handover is not available in this standalone release.")
+            self.install_button.setToolTip("Complete Intake with a compatible Suite Pythoine installation available.")
             self._set_layout_locked(False)
             mode = "store the ZIP without extraction" if planned.store_zip_only else "extract the source"
             self._set_status(
@@ -683,6 +662,8 @@ class DeveloperIntakeDialog(QDialog):
         self.prepared = None
         self.extracted_folder = None
         self.install_requested_zip = None
+        self._intake_digest = None
+        self._suite_bridge = None
         self.info_group.setTitle("Intake Summary")
         self.destination_label.setText("—")
         self.zip_label.setText("—")
@@ -698,7 +679,8 @@ class DeveloperIntakeDialog(QDialog):
 
     def cleanup_session_vault(self) -> None:
         """Discard any private Intake-session ZIP retained for later install."""
-        self.session_vault.cleanup()
+        if self._handoff_process is None:
+            self.session_vault.cleanup()
 
     def _configure(self) -> None:
         self.local_catalog.load()
@@ -707,11 +689,6 @@ class DeveloperIntakeDialog(QDialog):
             return
         dialog = DeveloperSettingsDialog(self, self.config, self.local_catalog)
         if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        try:
-            dialog.apply()
-        except (OSError, ValueError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Developer Configuration Error"), str(exc))
             return
         self.local_catalog.load()
         if self.prepared is not None:
@@ -732,11 +709,14 @@ class DeveloperIntakeDialog(QDialog):
         preview = self.prepared
         if preview is None:
             return
+        self._intake_digest = None
+        self.install_button.setEnabled(False)
         try:
             # Revalidate immediately before committing. The selected ZIP may have
             # changed since preview, and layout/mode remain editable until Action.
             if not preview.incoming_zip.is_file():
                 raise InstallError("The original source ZIP is no longer available.")
+            intake_digest = file_sha256(preview.incoming_zip)
             validate_zip(preview.incoming_zip)
             identity_now = self._identity_for_zip(preview.incoming_zip)
             if identity_now.component_id != preview.identity.component_id:
@@ -777,6 +757,8 @@ class DeveloperIntakeDialog(QDialog):
                     raise InstallError("Stored ZIP verification failed; original retained.")
             if not stored.is_file():
                 raise InstallError("Developer Intake could not create the stored development ZIP.")
+            if file_sha256(stored) != intake_digest:
+                raise InstallError("Source ZIP changed during Intake; original retained.")
 
             # Extract mode may delete the development ZIP. Preserve one private,
             # exact, SHA-256-verified copy first so normal guided installation
@@ -785,6 +767,8 @@ class DeveloperIntakeDialog(QDialog):
             self.session_vault.cleanup()
             if prepared.delete_zip_after_success:
                 self.session_vault.stage_exact_copy(stored)
+                if self.session_vault.digest != intake_digest:
+                    raise InstallError("Source ZIP changed while retaining the Intake copy.")
 
             notes_target = prepared.notes_folder / prepared.readme_filename
             has_release_notes = bool(self.notes.toPlainText().strip())
@@ -814,6 +798,7 @@ class DeveloperIntakeDialog(QDialog):
                 self.notes_status_label.setText(str(readme) if readme is not None else "Not written")
                 notes_note = f" Notes saved to {readme}." if readme is not None else " No notes were written."
                 self._set_status(f"Done — source ZIP retained without extraction.{notes_note}{original_note}")
+                self._enable_install(stored, intake_digest)
                 return
 
             extraction = prepared.source_folder
@@ -824,6 +809,8 @@ class DeveloperIntakeDialog(QDialog):
                 stored, extraction,
                 protected_paths=tuple(protected_items), refuse_existing=True,
             )
+            if file_sha256(stored) != intake_digest:
+                raise InstallError("Source ZIP changed during extraction; installation handoff refused.")
             readme = self._write_release_notes(prepared)
 
             dev_zip_deleted = False
@@ -859,14 +846,74 @@ class DeveloperIntakeDialog(QDialog):
             self._set_status(
                 f"Done — extracted {count} file{'s' if count != 1 else ''}.{notes_note}{zip_note}{original_note}"
             )
+            self._enable_install(self.session_vault.archive_path if dev_zip_deleted else stored, intake_digest)
         except (InstallError, OSError, ValueError, zipfile.BadZipFile) as exc:
             self.session_vault.cleanup()
             QMessageBox.critical(self, app_dialog_title("Developer Intake Failed"), str(exc))
             self._set_status("Developer Intake Action failed; the original ZIP was retained whenever possible.")
 
+    def _enable_install(self, archive: Path | None, digest: str) -> None:
+        self.install_requested_zip = archive
+        self._intake_digest = digest
+        self._suite_bridge = available_bridge()
+        self.install_button.setEnabled(bool(archive and self._suite_bridge))
+        self.install_button.setToolTip("Open Suite Pythoine’s normal installation wizard." if self._suite_bridge
+                                      else "Compatible Suite Pythoine desktop integration unavailable.")
+
+    def done(self, result: int) -> None:
+        if self._handoff_process is None:
+            super().done(result)
+
     def _request_install_stored(self) -> None:
-        # Integration boundary: do not install or accept a handover in Phase 1.
-        return
+        if self._handoff_process is not None or not self.install_button.isEnabled():
+            return
+        archive = self.install_requested_zip
+        try:
+            if archive is None or file_sha256(archive) != self._intake_digest:
+                raise OSError("The retained ZIP no longer matches the completed Intake.")
+            bridge = available_bridge()
+            if bridge is None:
+                raise OSError("Compatible Suite Pythoine desktop integration unavailable.")
+            args = handoff_arguments(archive, self._intake_digest)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, app_dialog_title("Installation Handoff"), str(exc))
+            return
+        process = QProcess(self)
+        env = QProcessEnvironment()
+        for key, value in bridge_environment().items():
+            env.insert(key, value)
+        process.setProcessEnvironment(env)
+        process.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
+        process.finished.connect(self._handoff_finished)
+        process.errorOccurred.connect(self._handoff_error)
+        self._handoff_process = process
+        self.setEnabled(False)
+        self._set_status("Suite Pythoine installation wizard is running…")
+        process.start(str(bridge), args)
+
+    def _handoff_error(self, error) -> None:
+        if error == QProcess.ProcessError.FailedToStart:
+            self._handoff_finished(2, QProcess.ExitStatus.NormalExit)
+
+    def _handoff_finished(self, code, exit_status) -> None:
+        process = self._handoff_process
+        if process is None:
+            return
+        self._handoff_process = None
+        process.deleteLater()
+        self.setEnabled(True)
+        if exit_status != QProcess.ExitStatus.NormalExit:
+            message = "Suite Pythoine closed unexpectedly; installation outcome unknown."
+        elif code == 0:
+            message = "Suite Pythoine completed installation successfully."
+        elif code == 3:
+            message = "Suite Pythoine installation cancelled."
+        elif code == 1:
+            message = "Suite Pythoine refused or could not complete installation."
+        else:
+            message = "Suite Pythoine installation handoff could not be started."
+        self._set_status(message)
+        self.install_button.setEnabled(bool(self.install_requested_zip and self.install_requested_zip.is_file()))
 
     def _open_result_folder(self) -> None:
         prepared = self.prepared

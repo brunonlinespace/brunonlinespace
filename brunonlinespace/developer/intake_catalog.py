@@ -1,5 +1,6 @@
 """User-owned developer catalogue and exact manifest recognition. No Qt or Suite catalogue dependency."""
 from __future__ import annotations
+from copy import deepcopy
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -277,5 +278,65 @@ class DeveloperComponentCatalog:
                 return DeveloperIdentity(component.component_id, source.name)
         raise InstallError(
             f"Recognised {source.family} application {source.name} (ID: {source.component_id}, version: {source.version}). "
-            "Register this exact ID in Configure… → Local Components, then assign its App Root or choose a folder when prompted."
+            "Register this exact ID in Configure… (Applications), with an optional App Root, or choose a folder when prompted after registration."
         )
+
+
+def save_application_settings(config: DeveloperIntakeConfig, catalog: DeveloperComponentCatalog,
+                              components: list[LocalDeveloperComponent], roots: dict[str, str],
+                              initial_ids: set[str]) -> None:
+    """Commit the combined dialogue using the existing separate stores.
+
+    Resolve and validate changes before writing; restore the previous catalogue
+    on an ordinary settings-write failure. No development directory is touched.
+    This is rollback on reported errors, not a crash-atomic two-file transaction.
+    """
+    if config.load_error:
+        raise ValueError(f"Cannot save unreadable Developer Intake settings: {config.load_error}")
+    clean = []
+    for component in components:
+        catalog.validate_component(component, existing=clean)
+        clean.append(component)
+    valid_ids = {item.component_id for item in clean}
+    previous_data = config.data
+    proposed_data = deepcopy(previous_data)
+    proposed_roots = proposed_data["app_roots"]
+    for cid in initial_ids - valid_ids:
+        proposed_roots.pop(cid, None)
+    for cid in valid_ids:
+        text = roots.get(cid, "").strip()
+        if not text:
+            proposed_roots.pop(cid, None)
+        elif text != proposed_roots.get(cid):
+            proposed_roots[cid] = str(Path(text).expanduser().resolve(strict=False))
+    # The catalogue writer checks its on-disk snapshot before replacement.
+    old_snapshot = catalog._snapshot
+    old_components = list(catalog.components)
+    catalog.save_components(clean)
+    config.data = proposed_data
+    try:
+        if not config.save():
+            raise OSError(f"Could not save Developer Intake settings to {config.path}")
+    except (OSError, ValueError, RuntimeError) as exc:
+        config.data = previous_data
+        temporary = None
+        try:
+            # Do not overwrite an external edit made after our first write.
+            if catalog.path.read_bytes() != catalog._snapshot:
+                raise OSError("Developer catalogue changed during save; refusing to overwrite it.")
+            if old_snapshot is None:
+                catalog.path.unlink()
+            else:
+                with NamedTemporaryFile("wb", dir=catalog.path.parent, prefix=f".{catalog.path.name}.", suffix=".tmp", delete=False) as handle:
+                    temporary = Path(handle.name)
+                    handle.write(old_snapshot)
+                temporary.replace(catalog.path)
+            catalog._snapshot = old_snapshot
+            catalog.components = old_components
+        except OSError as rollback_error:
+            catalog.error = f"Configuration save failed and catalogue rollback failed: {rollback_error}. Reopen configuration and inspect both settings files."
+            raise OSError(catalog.error) from exc
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        raise
