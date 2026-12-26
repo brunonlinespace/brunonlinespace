@@ -6,6 +6,7 @@ from brunonlinespace.paths import application_factory_root, factory_stores, Sett
 from brunonlinespace.contract import discover_stores, inventory_signature, execution_environment
 from brunonlinespace.execution import run
 from brunonlinespace.qa.check_release import ROOT
+from brunonlinespace.qa.archive_fixture import archived_factory
 
 class FactoryLocations(unittest.TestCase):
     def setUp(self):
@@ -14,7 +15,7 @@ class FactoryLocations(unittest.TestCase):
         self.roots={k:self.root/k for k in ('config','data','state','cache')}
         self.roots['application_factories']=self.root/'application'/'factories'
         self.local=self.roots['application_factories'];self.user=self.roots['data']/'factories'
-        self.package=ROOT/'brunonlinespace/factories/linspectacles-module-zip-factory'
+        self.package=archived_factory(self, 'linspectacles-module-zip-factory')
     def copy(self,store,version=None):
         store.mkdir(parents=True,exist_ok=True); dest=store/self.package.name
         shutil.copytree(self.package,dest)

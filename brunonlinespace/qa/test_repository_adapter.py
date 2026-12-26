@@ -4,10 +4,11 @@ from brunonlinespace.contract import load,validate,command,execution_environment
 from brunonlinespace.paths import Settings
 from brunonlinespace.factory_results import read_report
 from brunonlinespace.qa.check_release import ROOT
+from brunonlinespace.qa.archive_fixture import archived_factory
 class RepositoryAdapter(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(prefix='repository integration '); self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
-        self.factory=load(ROOT/'brunonlinespace/factories/pythoine-flatpak-factory');self.ops={o['id']:o for o in self.factory.meta['operations']}
+        self.factory=load(archived_factory(self, 'pythoine-flatpak-factory'));self.ops={o['id']:o for o in self.factory.meta['operations']}
         self.roots={k:self.root/k for k in ('config','data','state','cache')}
     def values(self,op):
         src=self.root/'previous run';src.mkdir(exist_ok=True);f=self.root/'selected file';f.touch()

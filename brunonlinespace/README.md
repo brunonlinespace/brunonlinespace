@@ -1,4 +1,4 @@
-# brunonlinespace 0.3.2
+# brunonlinespace 1.1.8
 
 Standalone development and release management, ported from Develop Pythoine 0.0.4 and Suite Pythoine 1.0.6. Python 3.11+ and PyQt6 are required. The repository-root README is the immutable GitHub profile, not this application's documentation.
 

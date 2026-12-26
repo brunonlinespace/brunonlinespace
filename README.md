@@ -8,6 +8,8 @@ My work revolves around two growing open-source ecosystems:
 
 **LinSpectacles** ([GitHub](https://github.com/linspectacles) | [Website](https://linspectacles.neocities.org)) — A family of Linux system inspectors focused on exploring, understanding, and making sense of what's happening under the hood.
 
+**Felina Fetcher** ([GitHub](https://github.com/brunonlinespace/felina-fetcher) | [Website](https://felinafetcher.neocities.org))
+
 I believe in **useful software, thoughtful interfaces, and continuous improvement**. There's always something new to learn, build, or refine!
 
 **Feedback, suggestions, contributions, and code reviews** are always welcome.
@@ -15,7 +17,7 @@ Feel free to **explore my repositories, star a project, follow or fork my work**
 
 Thanks for stopping by, and happy coding!
 
-Current release: ``0.3.2`` 
+Current release: ``1.1.8`` 
 
 ---
 

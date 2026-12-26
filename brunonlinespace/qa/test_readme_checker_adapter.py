@@ -8,6 +8,7 @@ import zipfile
 from brunonlinespace.contract import load, command, validate, digest
 from brunonlinespace.execution import run
 from brunonlinespace.qa.check_release import ROOT
+from brunonlinespace.qa.archive_fixture import archived_factory
 
 
 class ReadmeCheckerAdapter(unittest.TestCase):
@@ -22,7 +23,7 @@ class ReadmeCheckerAdapter(unittest.TestCase):
         self.ref.write_bytes(self.baseline.encode())
         self.batch = self.root / 'batch sources'; self.batch.mkdir()
         self.roots = {k:self.root/k for k in ('config','state','data','cache')}
-        self.factory = load(ROOT/'brunonlinespace/factories/linspectacles-readme-checker-factory')
+        self.factory = load(archived_factory(self, 'linspectacles-readme-checker-factory'))
         self.source = self.batch/'demo.zip'
         self.make(self.source)
 

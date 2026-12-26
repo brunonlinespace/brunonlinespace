@@ -4,6 +4,7 @@ from pathlib import Path
 from brunonlinespace.contract import discover,discover_stores,digest
 from brunonlinespace.paths import factory_stores, application_factory_root
 from brunonlinespace.qa.check_release import ROOT,check_factory_collection
+from brunonlinespace.qa.archive_fixture import ADAPTER_ARCHIVES, extract_adapter
 
 EXPECTED = {'linspectacles-github-release-factory': ('0.1.1', 'a5c642a7c49845a92e57c46879bdb5a13e0425fbff6bb1a340f6b40cce711403'),
  'linspectacles-module-zip-factory': ('0.0.1', '58c988beef2c59804cf620c673bdde3a3b373d510b9055e9dcf681831cc36719'),
@@ -21,29 +22,45 @@ class FactoryCollection(unittest.TestCase):
     def test_discovery_and_payloads(self):
         check_factory_collection(ROOT)
         factories,errors=discover(ROOT/'brunonlinespace/factories')
-        self.assertEqual(errors,[])
-        self.assertEqual({f.id:(f.meta['version'],digest(f.archive)) for f in factories},EXPECTED)
-        for f in factories:
-            self.assertEqual(f.meta['payload_sha256'],digest(f.archive))
-            with zipfile.ZipFile(f.archive) as z: self.assertIsNone(z.testzip())
-            self.assertTrue(f.meta['operations'])
+        self.assertEqual(errors,[]);self.assertEqual(factories,[])
+        with tempfile.TemporaryDirectory() as tmp:
+            for factory_id,(version,_) in EXPECTED.items():
+                extract_adapter(Path(tmp),factory_id,version)
+            factories,errors=discover(Path(tmp))
+            self.assertEqual(errors,[])
+            self.assertEqual({f.id:(f.meta['version'],digest(f.archive)) for f in factories},EXPECTED)
+            for f in factories:
+                self.assertEqual(f.meta['payload_sha256'],digest(f.archive))
+                with zipfile.ZipFile(f.archive) as z: self.assertIsNone(z.testzip())
+                self.assertTrue(f.meta['operations'])
 
-    def test_all_ten_discovered_in_application_only_mode(self):
+    def test_all_available_adapters_from_archive(self):
+        for (factory_id,version),archive in ADAPTER_ARCHIVES.items():
+            with self.subTest(factory_id=factory_id,version=version),tempfile.TemporaryDirectory() as tmp:
+                extract_adapter(Path(tmp),factory_id,version)
+                factories,errors=discover(Path(tmp))
+                self.assertEqual(errors,[]);self.assertEqual(len(factories),1)
+                f=factories[0]
+                self.assertEqual(f.meta['version'],version)
+                self.assertEqual(f.meta['payload_sha256'],digest(f.archive))
+                with zipfile.ZipFile(f.archive) as z:self.assertIsNone(z.testzip())
+
+    def test_empty_application_only_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             roots={'application_factories': application_factory_root(), 'data': Path(tmp)/'user'}
             factories,errors,shadow=discover_stores(factory_stores(roots,'application'))
-            self.assertEqual(errors,[]);self.assertEqual(shadow,[])
-            self.assertEqual(len(factories),10)
-            self.assertEqual({f.id:(f.meta['version'],digest(f.archive)) for f in factories},EXPECTED)
+            self.assertEqual(errors,[]);self.assertEqual(shadow,[]);self.assertEqual(factories,[])
             self.assertFalse(roots['data'].exists())
 
     def test_changed_collection_rejected(self):
-        for action in ('modify','delete','extra','rename'):
+        for action in ('modify','delete','extra','rename','active'):
             with self.subTest(action=action),tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);shutil.copytree(ROOT/'brunonlinespace/factories',root/'brunonlinespace/factories')
-                p=root/'brunonlinespace/factories'/'pythoine-flatpak-factory'/'payload.zip'
+                root=Path(tmp);shutil.copytree(ROOT/'brunonlinespace/releases',root/'brunonlinespace/releases')
+                (root/'brunonlinespace/factories').mkdir()
+                p=root/'brunonlinespace/releases/release-register.md'
                 if action=='modify': p.write_bytes(p.read_bytes()+b'x')
                 elif action=='delete': p.unlink()
                 elif action=='extra': (p.parent/'extra').write_bytes(b'x')
-                else: p.rename(p.with_name('renamed.zip'))
+                elif action=='rename': p.rename(p.with_name('renamed.md'))
+                else: (root/'brunonlinespace/factories/extra').touch()
                 with self.assertRaises(AssertionError): check_factory_collection(root)

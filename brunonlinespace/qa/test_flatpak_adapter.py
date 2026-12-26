@@ -8,6 +8,7 @@ from brunonlinespace.history import read_history
 from brunonlinespace.paths import Settings
 from brunonlinespace.factory_results import read_report,result_lines
 from brunonlinespace.qa.check_release import ROOT
+from brunonlinespace.qa.archive_fixture import archived_factory
 try:
     from PIL import Image
     import packaging
@@ -16,7 +17,7 @@ except ImportError: Image=None
 class AdapterTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(prefix='factory adapter ');self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
-        self.factory=load(ROOT/'brunonlinespace/factories/pythoine-flatpak-factory');self.ops={o['id']:o for o in self.factory.meta['operations']}
+        self.factory=load(archived_factory(self, 'pythoine-flatpak-factory'));self.ops={o['id']:o for o in self.factory.meta['operations']}
         self.roots={k:self.root/k for k in ('config','data','state','cache')}
         self.source=self.root/'source archive.zip'
         with zipfile.ZipFile(self.source,'w') as z:z.writestr('main.py','')
