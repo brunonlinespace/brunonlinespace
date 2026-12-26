@@ -11,6 +11,8 @@ FACTORY_MODES = {'both': 'Application + user folders (user takes precedence)',
                  'application': 'Application folder only',
                  'user': 'User folder only'}
 
+FACTORY_FOLDER_PREFERENCES = {'application': 'Application', 'user': 'User', 'ask': 'Always Ask'}
+
 
 def application_factory_root():
     """Use the real launch distribution, never the temporary frozen extraction directory."""
@@ -65,6 +67,8 @@ class Settings:
                 self.data.pop('output'); self.warning='Invalid saved output directory; using default.'
             if self.data.get('factory_mode','both') not in tuple(FACTORY_MODES):
                 self.data.pop('factory_mode',None); self.warning='Invalid saved factory location mode; using both folders.'
+            if self.data.get('factory_folder_preference','ask') not in tuple(FACTORY_FOLDER_PREFERENCES):
+                self.data.pop('factory_folder_preference',None); self.warning='Invalid saved preferred factory folder; using Always Ask.'
         except FileNotFoundError: pass
         except (OSError, ValueError) as e: self.warning = f'Preferences could not be read: {e}'
 

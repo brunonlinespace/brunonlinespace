@@ -5,7 +5,7 @@ from PyQt6.QtCore import Qt, QSize, QEvent, QUrl, QThread, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QDesktopServices, QFontDatabase, QTextCursor
 from PyQt6.QtWidgets import (QApplication,QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QListWidget,QListWidgetItem,QPushButton,QComboBox,QCheckBox,QGroupBox,QPlainTextEdit,QMessageBox,QFileDialog,QScrollArea,QFrame,QStyle,QWizard,QWizardPage,QAbstractItemView,QDialogButtonBox,QMenu)
 from . import __version__
-from .paths import locations,Settings, migrate_legacy, factory_stores, FACTORY_MODES
+from .paths import locations,Settings, migrate_legacy, factory_stores, FACTORY_MODES, FACTORY_FOLDER_PREFERENCES
 from .developer.developer_intake import DeveloperIntakeConfig, DeveloperComponentCatalog, DeveloperIntakeDialog
 from .developer.developer_intake_vault import cleanup_stale_intake_vaults
 from PyQt6.QtGui import QShortcut, QKeySequence
@@ -258,12 +258,12 @@ class Launcher(QDialog):
         self.intake_config=DeveloperIntakeConfig(roots['config']/'developer-intake.json'); self.intake_catalog=DeveloperComponentCatalog(roots['config']/'developer-components.json', self.intake_config)
         self.setAcceptDrops(True)
         self.setWindowTitle(TITLE); self.resize(430,590); self.setMinimumSize(340,370); self.setWindowIcon(QIcon(str(ICON)))
-        layout=QVBoxLayout(self); layout.setContentsMargins(14,14,14,14); layout.setSpacing(9); title=QLabel('Factories'); font=title.font(); font.setBold(True); font.setPointSize(max(font.pointSize()+2,11));title.setFont(font);layout.addWidget(button("Developer Intake…",self.open_intake)); layout.addWidget(title)
+        layout=QVBoxLayout(self); layout.setContentsMargins(14,14,14,14); layout.setSpacing(9); layout.addWidget(operation_branding_header(TITLE,f'Version {__version__}',icon_path=ICON)); title=QLabel('Factories'); font=title.font(); font.setBold(True); font.setPointSize(max(font.pointSize()+2,11));title.setFont(font);layout.addWidget(button("Developer Intake…",self.open_intake)); layout.addWidget(title)
         self.intake_shortcut=QShortcut(QKeySequence("Ctrl+Alt+Shift+D"),self); self.intake_shortcut.activated.connect(self.open_intake)
         self.search=QLineEdit(); self.search.setPlaceholderText('Search factories, operations or descriptions…'); self.search.setClearButtonEnabled(True); self.search.textChanged.connect(self.filter); self.search.returnPressed.connect(self.launch); layout.addWidget(self.search)
         self.entries=QListWidget();self.entries.setIconSize(QSize(26,26));self.entries.setSpacing(1);self.entries.currentItemChanged.connect(self.sync);self.entries.itemDoubleClicked.connect(lambda _:self.launch()); self.entries.installEventFilter(self);self.entries.viewport().installEventFilter(self);self.search.installEventFilter(self);layout.addWidget(self.entries,1)
         row=QHBoxLayout();self.about_btn=button('About Factory',self.about_factory);self.launch_btn=button('Open Factory',self.launch);row.addWidget(self.about_btn);row.addWidget(self.launch_btn);layout.addLayout(row)
-        row=QHBoxLayout();row.addWidget(button('Configure…',self.configure));row.addWidget(button('Refresh',self.refresh));self.folder_btn=QPushButton('Factories Folder');menu=QMenu(self.folder_btn);menu.addAction('Application Factories Folder',lambda:self.folder('application'));menu.addAction('User Factories Folder',lambda:self.folder('user'));self.folder_btn.setMenu(menu);row.addWidget(self.folder_btn);layout.addLayout(row);layout.addWidget(button('Execution History…',lambda:HistoryDialog(self,self.roots['state']).exec()));self.status=plain();layout.addWidget(self.status);self.refresh();self.timer=QTimer(self);self.timer.setInterval(2000);self.timer.timeout.connect(self.check_inventory);self.timer.start()
+        row=QHBoxLayout();row.addWidget(button('Configure…',self.configure));row.addWidget(button('Refresh',self.refresh));self.folder_btn=button('Factories Folder',self.open_preferred_factory_folder);self.folder_menu=QMenu(self.folder_btn);self.folder_menu.addAction('Application Factories Folder',lambda:self.folder('application'));self.folder_menu.addAction('User Factories Folder',lambda:self.folder('user'));self.update_factory_folder_button();row.addWidget(self.folder_btn);layout.addLayout(row);layout.addWidget(button('Execution History…',lambda:HistoryDialog(self,self.roots['state']).exec()));self.status=plain();layout.addWidget(self.status);self.refresh();self.timer=QTimer(self);self.timer.setInterval(2000);self.timer.timeout.connect(self.check_inventory);self.timer.start()
     def open_intake(self, path=None):
         dialog=DeveloperIntakeDialog(self,self.intake_config,self.intake_catalog,open_path_callback=open_folder)
         try:
@@ -334,6 +334,15 @@ class Launcher(QDialog):
         f=self.factories.get(self.key())
         if f:
             msg=QMessageBox(self);msg.setWindowTitle('About Factory');msg.setTextFormat(Qt.TextFormat.PlainText);msg.setText(f"{f.meta['name']} {f.meta['version']}\n\n{f.meta['description']}\n\nAdapter {f.meta['adapter_version']}\n{f.folder}\nSHA-256: {f.meta['payload_sha256']}\n\n"+'\n'.join(op['label']+': '+(availability(op) or 'Available') for op in f.meta['operations'])+f.meta.get('deferred_reason',''));msg.exec()
+    def update_factory_folder_button(self):
+        preference=self.settings.data.get('factory_folder_preference','ask')
+        self.folder_btn.setMenu(self.folder_menu if preference=='ask' else None)
+
+    def open_preferred_factory_folder(self):
+        preference=self.settings.data.get('factory_folder_preference','ask')
+        if preference in ('application','user'):
+            self.folder(preference)
+
     def folder(self,mode):
         try:
             path=factory_stores(self.roots,mode)[0];path.mkdir(parents=True,exist_ok=True);open_folder(path)
@@ -346,6 +355,9 @@ class Launcher(QDialog):
         mode=QComboBox()
         for key,label in FACTORY_MODES.items(): mode.addItem(label,key)
         mode.setCurrentIndex(max(0,mode.findData(self.settings.data.get('factory_mode','both'))));form.addRow('Factory locations:',mode)
+        preferred=QComboBox()
+        for key,label in FACTORY_FOLDER_PREFERENCES.items(): preferred.addItem(label,key)
+        preferred.setCurrentIndex(preferred.findData(self.settings.data.get('factory_folder_preference','ask')));form.addRow('Preferred Factory Folder:',preferred)
         form.addRow('Application factories:',plain(str(self.roots['application_factories'])))
         form.addRow('User factories:',plain(str(self.roots['data']/'factories')))
         layout.addLayout(form);layout.addWidget(plain('brunonlinespace '+__version__+' • Standalone graphical factory host'))
@@ -357,7 +369,7 @@ class Launcher(QDialog):
                 target=Path(out.text()).expanduser().resolve()
                 if target.exists() and not target.is_dir(): raise ValueError('Default output must be a directory')
                 protect_factory_stores([str(target)],self.roots)
-                self.settings.data.update(theme=theme.currentText().lower(),output=str(target),factory_mode=mode.currentData());self.settings.save();apply_theme(QApplication.instance(),theme.currentText().lower());self.refresh()
+                self.settings.data.update(theme=theme.currentText().lower(),output=str(target),factory_mode=mode.currentData(),factory_folder_preference=preferred.currentData());self.settings.save();self.update_factory_folder_button();apply_theme(QApplication.instance(),theme.currentText().lower());self.refresh()
             except (OSError,ValueError,RuntimeError) as e:error(self,e)
 
 def run_intake_only(roots, intake_path):

@@ -1,4 +1,4 @@
-# brunonlinespace 1.1.8
+# brunonlinespace 1.1.9
 
 Standalone development and release management, ported from Develop Pythoine 0.0.4 and Suite Pythoine 1.0.6. Python 3.11+ and PyQt6 are required. The repository-root README is the immutable GitHub profile, not this application's documentation.
 
@@ -12,7 +12,7 @@ Click **Developer Intake…**, press Ctrl+Alt+Shift+D, drop a ZIP onto the launc
 
 ## Factories
 
-Existing Develop Pythoine starter packages remain compatible. First launch imports previously installed factory directories and preferences from the old namespace, as well as Suite Intake preferences and local identities if present (copied once, then maintained independently). Original files are left untouched. Open Factories Folder and choose Application or User to add or remove factory packages independently. Both are scanned by default, with user-installed IDs taking precedence. Original payloads are not altered. See the package-local FACTORY-SDK.md for the contract. GitHub Release Factory 0.1.1 and Module ZIP Factory 0.0.1 now expose graphical operations. Linux and Windows factory availability depends on the original factory capabilities and installed dependencies.
+Existing Develop Pythoine starter packages remain compatible. First launch imports previously installed factory directories and preferences from the old namespace, as well as Suite Intake preferences and local identities if present (copied once, then maintained independently). Original files are left untouched. In Configure…, Preferred Factory Folder selects which location the Factories Folder button opens: Application, User, or Always Ask (the default, retaining the two-folder menu). It does not affect factory discovery. Both are scanned by default, with user-installed IDs taking precedence. Original payloads are not altered. See the package-local FACTORY-SDK.md for the contract. GitHub Release Factory 0.1.1 and Module ZIP Factory 0.0.1 now expose graphical operations. Linux and Windows factory availability depends on the original factory capabilities and installed dependencies.
 
 ## Storage
 
